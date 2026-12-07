@@ -37,7 +37,7 @@
     "@stoprocent/noble": "^1.18.2",
     "alcalzone-shared": "^4.0.8",
     "iobroker-react-components": "^1.0.0",
-    "yargs": "^17.7.2"
+    "yargs": "^18.2.0"
   },
   "devDependencies": {
     "@alcalzone/release-script": "~3.7.0",
