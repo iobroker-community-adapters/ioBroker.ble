@@ -1,7 +1,7 @@
 {
   "version": 3,
   "sources": ["../../src/lib/misc.ts"],
-  "sourcesContent": ["/** Returns a subset of `obj` that contains only the given keys */\nexport function pick<T extends Record<any, any>, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> {\n    const ret = {} as Pick<T, K>;\n    for (const key of keys) {\n        if (key in obj) {\n            ret[key] = obj[key];\n        }\n    }\n    return ret;\n}\n"],
+  "sourcesContent": ["/** Returns a subset of `obj` that contains only the given keys */\r\nexport function pick<T extends Record<any, any>, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> {\r\n    const ret = {} as Pick<T, K>;\r\n    for (const key of keys) {\r\n        if (key in obj) {\r\n            ret[key] = obj[key];\r\n        }\r\n    }\r\n    return ret;\r\n}\r\n"],
   "mappings": ";;;;;;;;;;;;;;;;;;AAAA;AAAA;AAAA;AAAA;AAAA;AACO,SAAS,KAAoD,KAAQ,MAAuB;AAC/F,QAAM,MAAM,CAAC;AACb,aAAW,OAAO,MAAM;AACpB,QAAI,OAAO,KAAK;AACZ,UAAI,GAAG,IAAI,IAAI,GAAG;AAAA,IACtB;AAAA,EACJ;AACA,SAAO;AACX;",
   "names": []
 }

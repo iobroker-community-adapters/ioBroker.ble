@@ -65,7 +65,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	Placeholder for next release:
 	### __WORK IN PROGRESS__
 -->
-### __WORK IN PROGRESS__
+### 1.0.0 (2026-12-11)
 - (copilot) Adapter requires js-controller >= 7.2.5 now
 - (copilot) Adapter requires admin >= 8.3.5 now
 - (copilot) Adapter requires Node.js >= 22.19.0 now
@@ -94,6 +94,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 
 ### 0.13.3 (2023-02-05)
 * Updated `noble` again. This should fix the automatic rebuild after Node.js upgrades and the previous performance issues.
+
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 

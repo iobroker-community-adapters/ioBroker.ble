@@ -1,7 +1,7 @@
 {
   "version": 3,
   "sources": ["../../src/lib/timers.ts"],
-  "sourcesContent": ["// Timer functions of the adapter instance. js-controller clears the timers of\n// an adapter when it stops, so the library code takes them from the adapter\n// (`this.setTimeout`, `this.clearTimeout`, `this.delay`) instead of using the\n// global ones. The adapter itself fulfils this interface.\nexport interface AdapterTimers {\n    setTimeout: (callback: () => void, ms: number) => ioBroker.Timeout | undefined;\n    clearTimeout: (timer: ioBroker.Timeout | undefined) => void;\n    delay: (ms: number) => Promise<void>;\n}\n"],
+  "sourcesContent": ["// Timer functions of the adapter instance. js-controller clears the timers of\r\n// an adapter when it stops, so the library code takes them from the adapter\r\n// (`this.setTimeout`, `this.clearTimeout`, `this.delay`) instead of using the\r\n// global ones. The adapter itself fulfils this interface.\r\nexport interface AdapterTimers {\r\n    setTimeout: (callback: () => void, ms: number) => ioBroker.Timeout | undefined;\r\n    clearTimeout: (timer: ioBroker.Timeout | undefined) => void;\r\n    delay: (ms: number) => Promise<void>;\r\n}\r\n"],
   "mappings": ";;;;;;;;;;;;;;AAAA;AAAA;",
   "names": []
 }
