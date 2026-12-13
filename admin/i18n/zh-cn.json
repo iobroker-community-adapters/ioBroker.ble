@@ -28,5 +28,7 @@
 	"Allow creation of devices without advertised data": "创建没有广播数据的设备",
 	"Accept new devices": "接受新设备",
 	"Records every new device that sends a monitored service. This will be automatically disabled after 5 minutes. To add single devices, use the scan in the tab Devices.": "记录每个发送受监控服务的新设备。5 分钟后自动关闭。要添加单个设备，请使用“设备”选项卡中的搜索。",
-	"Devices": "设备"
+	"Devices": "设备",
+	"None, only advertisements from apps and other adapters": "无，仅接收来自应用和其他适配器的广播",
+	"This instance does not scan itself. It receives the advertisements that apps and other adapters deliver to it, e.g. the ioBroker.visu app for Android with \"Forward Bluetooth to ioBroker.ble\" switched on. Every other source accepts them as well.": "此实例本身不进行扫描。它接收应用和其他适配器传送给它的广播，例如开启了“将蓝牙转发到 ioBroker.ble”的 Android 版 ioBroker.visu 应用。所有其他来源也同样接收这些广播。"
 }

@@ -28,5 +28,7 @@
 	"Allow creation of devices without advertised data": "Створювати пристрої без оголошених даних",
 	"Accept new devices": "Приймати нові пристрої",
 	"Records every new device that sends a monitored service. This will be automatically disabled after 5 minutes. To add single devices, use the scan in the tab Devices.": "Записує кожен новий пристрій, що передає відстежуваний сервіс. Автоматично вимикається через 5 хвилин. Окремі пристрої додавайте через пошук на вкладці «Пристрої».",
-	"Devices": "Пристрої"
+	"Devices": "Пристрої",
+	"None, only advertisements from apps and other adapters": "Немає, лише оголошення від застосунків та інших адаптерів",
+	"This instance does not scan itself. It receives the advertisements that apps and other adapters deliver to it, e.g. the ioBroker.visu app for Android with \"Forward Bluetooth to ioBroker.ble\" switched on. Every other source accepts them as well.": "Цей екземпляр сам не сканує. Він приймає оголошення, які йому передають застосунки та інші адаптери, наприклад застосунок ioBroker.visu для Android з увімкненою опцією «Пересилати Bluetooth до ioBroker.ble». Будь-яке інше джерело їх також приймає."
 }

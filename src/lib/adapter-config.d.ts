@@ -3,8 +3,11 @@
 declare global {
 	namespace ioBroker {
 		interface AdapterConfig {
-			/** Where the advertisements come from. Empty in settings of older versions: derived from gateway and server */
-			mode: 'local' | 'gateway' | 'remote' | '';
+			/**
+			 * Where the advertisements come from. Empty in settings of older versions: derived from gateway and server.
+			 * "none": only what other adapters and apps deliver via sendTo (gateway:advertisements)
+			 */
+			mode: 'local' | 'gateway' | 'remote' | 'none' | '';
 			services: string;
 			/** Address of the scan server (bin/blerp.js) on another computer, host:port */
 			server: string;
