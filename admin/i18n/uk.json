@@ -18,6 +18,7 @@
 	"Decode the data of the devices. Devices without a plugin get their raw data only.": "Розшифровують дані пристроїв. Пристрої без плагіна отримують лише необроблені дані.",
 	"BTHome v2, e.g. Shelly BLU, thermometers with ATC/pvvx firmware": "BTHome v2, наприклад Shelly BLU, термометри з прошивкою ATC/pvvx",
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "Датчики RuuviTag: температура, вологість, тиск, рух",
+	"Qingping temperature and humidity sensors (service data fdcd)": "Датчики температури та вологості Qingping (дані сервісу fdcd)",
 	"Xiaomi MiBeacon sensors, e.g. Flower Care (Mi Flora), Mijia thermometer": "Датчики Xiaomi MiBeacon, наприклад Flower Care (Mi Flora), термометр Mijia",
 	"Further plugins": "Інші плагіни",
 	"Names of plugins that are not in the list, comma separated": "Назви плагінів, яких немає у списку, через кому",
