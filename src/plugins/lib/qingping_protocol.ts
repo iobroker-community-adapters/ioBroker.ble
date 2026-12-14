@@ -1,104 +1,99 @@
-export class QingpingEvent {
+/*
+ * Qingping advertisements (service data fdcd):
+ *   byte 0     frame control
+ *   byte 1     device type
+ *   bytes 2-7  MAC address, reversed
+ *   bytes 8-   TLV records: type (1 byte), length (1 byte), value (length bytes)
+ *
+ * The same service data is used by other Qingping devices (air monitors, motion and door sensors),
+ * which send other records. Only the records of the temperature and humidity sensors are read.
+ */
+
+/** Record type of temperature (int16 LE, 0.1 °C) and humidity (uint16 LE, 0.1 %) */
+const RECORD_TEMPERATURE_HUMIDITY = 0x01;
+/** Record type of the battery level (uint8, %) */
+const RECORD_BATTERY = 0x02;
+
+const HEADER_LENGTH = 8;
+
+export interface QingpingEvent {
     temperature: number;
     humidity: number;
-    battery: number;
+    battery?: number;
+}
 
-    constructor(temp: number, hum: number, batt: number) {
-        this.temperature = temp;
-        this.humidity = hum;
-        this.battery = batt;
+interface QingpingRecord {
+    type: number;
+    value: Buffer;
+}
+
+function parseRecords(data: Buffer): QingpingRecord[] {
+    const records: QingpingRecord[] = [];
+    let offset = HEADER_LENGTH;
+    while (offset < data.length) {
+        if (offset + 2 > data.length) {
+            throw new Error(`Incomplete record header at offset ${offset}`);
+        }
+        const type = data[offset];
+        const length = data[offset + 1];
+        const start = offset + 2;
+        if (start + length > data.length) {
+            throw new Error(`Record 0x${type.toString(16)} at offset ${offset} is longer than the frame`);
+        }
+        records.push({ type, value: data.subarray(start, start + length) });
+        offset = start + length;
     }
-}
-interface FieldDefinition {
-    name: string;
-    offset: number;
-    length: number;
-    type: string;
-    scale?: number;
+    return records;
 }
 
-interface Schema {
-    fields: FieldDefinition[];
+function round1(value: number): number {
+    return Math.round(value * 10) / 10;
 }
-
-const fields = [
-    { name: 'mac', offset: 2, length: 6, type: 'mac' },
-    { name: 'temperature', offset: 10, length: 2, type: 'int16', scale: 0.1 },
-    { name: 'humidity', offset: 12, length: 2, type: 'uint16', scale: 0.1 },
-    { name: 'battery', offset: 16, length: 1, type: 'uint8' },
-];
-
-const schema: Schema = { fields };
 
 export class QingpingAdvertisement {
     public constructor(data: Buffer) {
-        if (!data || data.length < 17) {
-            throw new Error('A Qingping advertisement frame must be at least 17 bytes long');
+        if (!data || data.length < HEADER_LENGTH + 2) {
+            throw new Error('A Qingping advertisement frame must contain a header and at least one record');
         }
-        const record = this.decodeMessage(data, schema);
-        if (record.mac) {
-            this._macAddress = record.mac;
+
+        // copy the bytes, so reversing them does not change the original buffer
+        this._macAddress = Array.from(Buffer.from(data.subarray(2, HEADER_LENGTH)).reverse())
+            .map(byte => byte.toString(16).padStart(2, '0'))
+            .join(':');
+
+        let temperature: number | undefined;
+        let humidity: number | undefined;
+        let battery: number | undefined;
+        for (const { type, value } of parseRecords(data)) {
+            if (type === RECORD_TEMPERATURE_HUMIDITY) {
+                if (value.length !== 4) {
+                    throw new Error(`Temperature/humidity record must be 4 bytes long, got ${value.length}`);
+                }
+                temperature = round1(value.readInt16LE(0) * 0.1);
+                humidity = round1(value.readUInt16LE(2) * 0.1);
+            } else if (type === RECORD_BATTERY) {
+                if (value.length !== 1) {
+                    throw new Error(`Battery record must be 1 byte long, got ${value.length}`);
+                }
+                battery = value.readUInt8(0);
+            }
+            // other records (e.g. of air monitors, motion or door sensors) are not supported
         }
-        if (record.temperature !== undefined && record.humidity !== undefined && record.battery !== undefined) {
-            this._hasEvent = true;
-            this._event = new QingpingEvent(record.temperature, record.humidity, record.battery);
+
+        if (temperature === undefined || humidity === undefined) {
+            throw new Error('The frame contains no temperature/humidity record');
         }
+
+        this._event = battery === undefined ? { temperature, humidity } : { temperature, humidity, battery };
     }
 
-    private _event: QingpingEvent | undefined;
-    public get event(): QingpingEvent | undefined {
+    private readonly _event: QingpingEvent;
+    public get event(): QingpingEvent {
         return this._event;
     }
 
-    private _hasEvent: boolean = false;
-    public get hasEvent(): boolean {
-        return this._hasEvent;
-    }
-
-    private _macAddress: string | undefined;
-    public get macAddress(): string | undefined {
+    private readonly _macAddress: string;
+    public get macAddress(): string {
         return this._macAddress;
-    }
-
-    private decodeMessage(buffer: Buffer, schema: Schema): Record<string, any> {
-        const result: Record<string, any> = {};
-
-        schema.fields.forEach(field => {
-            const { name, offset, length, type, scale } = field;
-            let value: any;
-
-            switch (type) {
-                case 'uint8':
-                    value = buffer.readUInt8(offset);
-                    break;
-                case 'int16':
-                    value = buffer.readInt16LE(offset);
-                    break;
-                case 'uint16':
-                    value = buffer.readUInt16LE(offset);
-                    break;
-                case 'hex':
-                    value = buffer.subarray(offset, offset + length).toString('hex');
-                    break;
-                case 'mac': {
-                    // copy the bytes, so reversing them does not change the original buffer
-                    const macBytes = Buffer.from(buffer.subarray(offset, offset + length)).reverse();
-                    value = Array.from(macBytes)
-                        .map(byte => byte.toString(16).padStart(2, '0'))
-                        .join(':'); // Format as colon-separated MAC address
-                    break;
-                }
-                default:
-                    throw new Error(`Unsupported field type: ${type}`);
-            }
-
-            if (scale) {
-                value = Math.round(value * scale * 10) / 10;
-            }
-
-            result[name] = value;
-        });
-
-        return result;
     }
 }

@@ -1,64 +1,71 @@
 import { expect } from 'chai';
-import { QingpingAdvertisement, QingpingEvent } from './qingping_protocol';
+import { QingpingAdvertisement } from './qingping_protocol';
 
-describe('QingpingAdvertisement', () => {
-    describe('constructor', () => {
-        it('should throw an error if the data length is less than 17 bytes', () => {
-            const data = Buffer.alloc(16);
-            expect(() => new QingpingAdvertisement(data)).to.throw(
-                'A Qingping advertisement frame must be at least 17 bytes long',
-            );
-        });
+// header of a real Qingping temperature/humidity sensor: frame control, device type, MAC (reversed)
+const HEADER = '08108b8182342d58';
+// temperature 22.8 °C, humidity 44.0 %
+const TEMP_HUM = '0104e400b801';
+// battery 77 %
+const BATTERY = '02014d';
 
-        it('should correctly parse the advertisement data', () => {
-            const data = Buffer.from([
-                0x08, 0x10, 0x8b, 0x81, 0x82, 0x34, 0x2d, 0x58, 0x01, 0x04, 0xe4, 0x00, 0xb8, 0x01, 0x02, 0x01, 0x4d,
-            ]);
+function frame(...parts: string[]): Buffer {
+    return Buffer.from(parts.join(''), 'hex');
+}
 
-            const adv = new QingpingAdvertisement(data);
-
-            expect(adv.macAddress).to.equal('58:2d:34:82:81:8b');
-            expect(adv.hasEvent).to.be.true;
-            expect(adv.event).to.deep.equal(new QingpingEvent(22.8, 44.0, 77));
-        });
+describe('QingpingAdvertisement => ', () => {
+    it('parses a frame of a temperature and humidity sensor', () => {
+        const adv = new QingpingAdvertisement(frame(HEADER, TEMP_HUM, BATTERY));
+        expect(adv.macAddress).to.equal('58:2d:34:82:81:8b');
+        expect(adv.event).to.deep.equal({ temperature: 22.8, humidity: 44, battery: 77 });
     });
 
-    describe('decodeMessage', () => {
-        it('should decode the message according to the schema', () => {
-            const data = Buffer.from([
-                0x08, 0x10, 0x8b, 0x81, 0x82, 0x34, 0x2d, 0x58, 0x01, 0x04, 0xe4, 0x00, 0xb8, 0x01, 0x02, 0x01, 0x4d,
-            ]);
+    it('parses negative temperatures and values of 0', () => {
+        // -5.3 °C, 0 % humidity, 0 % battery
+        const adv = new QingpingAdvertisement(frame(HEADER, '0104cbff0000', '020100'));
+        expect(adv.event).to.deep.equal({ temperature: -5.3, humidity: 0, battery: 0 });
+    });
 
-            const adv = new QingpingAdvertisement(data);
-            const schema = {
-                fields: [
-                    { name: 'mac', offset: 2, length: 6, type: 'mac' },
-                    {
-                        name: 'temperature',
-                        offset: 10,
-                        length: 2,
-                        type: 'int16',
-                        scale: 0.1,
-                    },
-                    {
-                        name: 'humidity',
-                        offset: 12,
-                        length: 2,
-                        type: 'uint16',
-                        scale: 0.1,
-                    },
-                    { name: 'battery', offset: 16, length: 1, type: 'uint8' },
-                ],
-            };
+    it('parses a frame without battery record', () => {
+        const adv = new QingpingAdvertisement(frame(HEADER, TEMP_HUM));
+        expect(adv.event).to.deep.equal({ temperature: 22.8, humidity: 44 });
+    });
 
-            const result = adv['decodeMessage'](data, schema);
+    it('skips records it does not know', () => {
+        // e.g. an air monitor with an additional PM2.5/PM10 record
+        const adv = new QingpingAdvertisement(frame(HEADER, TEMP_HUM, '120412003400', BATTERY));
+        expect(adv.event).to.deep.equal({ temperature: 22.8, humidity: 44, battery: 77 });
+    });
 
-            expect(result).to.deep.equal({
-                mac: '58:2d:34:82:81:8b',
-                temperature: 22.8,
-                humidity: 44,
-                battery: 77,
-            });
-        });
+    it('does not change the received buffer', () => {
+        const data = frame(HEADER, TEMP_HUM, BATTERY);
+        const copy = Buffer.from(data);
+        new QingpingAdvertisement(data);
+        expect(data.equals(copy)).to.be.true;
+    });
+
+    it('throws for frames that are too short', () => {
+        expect(() => new QingpingAdvertisement(Buffer.alloc(9))).to.throw();
+    });
+
+    it('throws for frames of other devices without temperature and humidity', () => {
+        // e.g. a motion sensor: motion record and battery
+        expect(() => new QingpingAdvertisement(frame(HEADER, '080101', BATTERY))).to.throw(/no temperature/);
+    });
+
+    it('throws when the temperature/humidity record has the wrong length', () => {
+        expect(() => new QingpingAdvertisement(frame(HEADER, '0102e400', BATTERY))).to.throw(/4 bytes/);
+    });
+
+    it('throws when the battery record has the wrong length', () => {
+        expect(() => new QingpingAdvertisement(frame(HEADER, TEMP_HUM, '02024d00'))).to.throw(/1 byte/);
+    });
+
+    it('throws when a record is longer than the frame', () => {
+        expect(() => new QingpingAdvertisement(frame(HEADER, '0104e400'))).to.throw(/longer than the frame/);
+    });
+
+    it('throws for frames of other protocols', () => {
+        // a Xiaomi MiBeacon frame
+        expect(() => new QingpingAdvertisement(frame('71205b04d4281061c8593f090610023002'))).to.throw();
     });
 });

@@ -4,7 +4,25 @@ import { Global as _ } from '../lib/global';
 
 _['_adapter'] = { log: { debug: () => {} } } as any;
 
+// a real frame of a Qingping temperature and humidity sensor: 22.7 °C, 42.6 %, battery 77 %
+const QINGPING_FRAME = '08108b8182342d580104e300aa0102014d';
+// a frame of another device with the same service data: motion record and battery, no temperature/humidity
+const MOTION_SENSOR_FRAME = '08128b8182342d5808010102014d';
+// a Xiaomi MiBeacon frame
+const XIAOMI_FRAME = '71205b04d4281061c8593f090610023002';
+
+function peripheralWith(uuid: string, hex: string, address = 'the:address:no:longer:matters'): any {
+    return {
+        advertisement: { serviceData: [{ uuid, data: Buffer.from(hex, 'hex') }] },
+        address,
+    };
+}
+
 describe('qingping plugin => ', () => {
+    it('scans for the service data fdcd', () => {
+        expect(plugin.advertisedServices).to.deep.equal(['fdcd']);
+    });
+
     describe('correctly detects which peripherals should be handled => ', () => {
         it('yes: Valid advertisement data', () => {
             const peripheral = {
@@ -12,7 +30,7 @@ describe('qingping plugin => ', () => {
                     serviceData: [
                         {
                             uuid: 'fdcd',
-                            data: Buffer.from('08108b8182342d580104e300aa0102014d', 'hex'),
+                            data: Buffer.from(QINGPING_FRAME, 'hex'),
                         },
                     ],
                 },
@@ -32,18 +50,15 @@ describe('qingping plugin => ', () => {
         });
 
         it('no: Valid advertisement data, but wrong UUID', () => {
-            const peripheral = {
-                advertisement: {
-                    serviceData: [
-                        {
-                            uuid: 'fdce',
-                            data: Buffer.from('71205b04d4281061c8593f090610023002', 'hex'),
-                        },
-                    ],
-                },
-                address: 'the:address:no:longer:matters',
-            };
-            expect(plugin.isHandling(peripheral as any)).to.be.false;
+            expect(plugin.isHandling(peripheralWith('fdce', QINGPING_FRAME, 'another:address'))).to.be.false;
+        });
+
+        it('no: fdcd frame of a device without temperature and humidity', () => {
+            expect(plugin.isHandling(peripheralWith('fdcd', MOTION_SENSOR_FRAME, 'motion:sensor'))).to.be.false;
+        });
+
+        it('no: fdcd with data of another protocol', () => {
+            expect(plugin.isHandling(peripheralWith('fdcd', XIAOMI_FRAME, 'xiaomi:sensor'))).to.be.false;
         });
 
         it('no: invalid advertisement data', () => {
@@ -72,19 +87,16 @@ describe('qingping plugin => ', () => {
 
     describe('createContext => ', () => {
         it('creates context with valid data', () => {
-            const peripheral = {
-                advertisement: {
-                    serviceData: [
-                        {
-                            uuid: 'fdcd',
-                            data: Buffer.from('71205b04d4281061c8593f090610023002', 'hex'),
-                        },
-                    ],
-                },
-                address: 'the:address:no:longer:matters',
-            };
-            const context = plugin.createContext(peripheral as any);
-            expect(context).to.have.property('event');
+            const context = plugin.createContext(peripheralWith('fdcd', QINGPING_FRAME));
+            expect(context).to.deep.equal({ event: { temperature: 22.7, humidity: 42.6, battery: 77 } });
+        });
+
+        it('returns undefined for a frame of another Qingping device', () => {
+            expect(plugin.createContext(peripheralWith('fdcd', MOTION_SENSOR_FRAME))).to.be.undefined;
+        });
+
+        it('returns undefined for data of another protocol', () => {
+            expect(plugin.createContext(peripheralWith('fdcd', XIAOMI_FRAME))).to.be.undefined;
         });
 
         it('returns undefined for invalid data', () => {
@@ -116,6 +128,16 @@ describe('qingping plugin => ', () => {
             const objects = plugin.defineObjects(context);
             expect(objects).to.have.property('device');
             expect(objects).to.have.property('states').with.lengthOf(3);
+            expect(objects!.states.map(s => [s.id, s.common!.role])).to.deep.equal([
+                ['temperature', 'value.temperature'],
+                ['humidity', 'value.humidity'],
+                ['battery', 'value.battery'],
+            ]);
+        });
+
+        it('defines no battery state without battery value', () => {
+            const objects = plugin.defineObjects({ event: { temperature: 25.5, humidity: 60 } });
+            expect(objects!.states.map(s => s.id)).to.deep.equal(['temperature', 'humidity']);
         });
 
         it('returns undefined for undefined context', () => {

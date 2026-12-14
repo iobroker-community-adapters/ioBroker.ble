@@ -1,23 +1,21 @@
-import { QingpingAdvertisement, type QingpingEvent } from './lib/qingping_protocol';
 import { Global as _ } from '../lib/global';
 import type { PeripheralInfo } from '../lib/scanProcessInterface';
+import { QingpingAdvertisement, type QingpingEvent } from './lib/qingping_protocol';
 import { getServiceData, type DeviceObjectDefinition, type Plugin, type StateObjectDefinition } from './plugin';
+
+const SERVICE_UUID = 'fdcd';
 
 interface QingpingContext {
     event?: QingpingEvent;
 }
 
 function parseAdvertisementEvent(data: Buffer): QingpingEvent | undefined {
-    // try to parse the data
-    let advertisement: QingpingAdvertisement;
     try {
-        advertisement = new QingpingAdvertisement(data);
-    } catch {
-        _.adapter.log.debug(`qingping >> failed to parse data`);
+        return new QingpingAdvertisement(data).event;
+    } catch (e) {
+        _.adapter.log.debug(`qingping >> failed to parse data: ${(e as Error).message}`);
         return;
     }
-
-    return advertisement.event;
 }
 
 // remember tested peripherals by their MAC address for 1h
@@ -28,14 +26,9 @@ const plugin: Plugin<QingpingContext> = {
     name: 'Qingping',
     description: 'Handles Qingping temperature and humidity sensors',
 
-    // Just handle all services we receive already
-    advertisedServices: [],
+    advertisedServices: [SERVICE_UUID],
     isHandling: p => {
-        if (
-            !p.advertisement ||
-            !p.advertisement.serviceData ||
-            !p.advertisement.serviceData.some(entry => entry.uuid === 'fdcd')
-        ) {
+        if (!p.advertisement?.serviceData?.some(entry => entry.uuid === SERVICE_UUID)) {
             return false;
         }
         const mac = p.address.toLowerCase();
@@ -44,14 +37,9 @@ const plugin: Plugin<QingpingContext> = {
             // we have a recent test result, return it
             return cached.result;
         }
-        // Try to parse advertisement data as a XiaomiEvent to see if this
-        // is for us
-        let ret = false;
-        const data = getServiceData(p, 'fdcd');
-        if (data != undefined) {
-            const event = parseAdvertisementEvent(data);
-            ret = event != undefined;
-        }
+        // fdcd is used by other Qingping devices too: only handle frames with temperature and humidity
+        const data = getServiceData(p, SERVICE_UUID);
+        const ret = data != undefined && parseAdvertisementEvent(data) != undefined;
         // store the test result
         testedPeripherals.set(mac, {
             timestamp: Date.now(),
@@ -60,9 +48,8 @@ const plugin: Plugin<QingpingContext> = {
         return ret;
     },
 
-    // No special context necessary. Return the peripheral, so it gets passed to the other methods.
     createContext: (peripheral: PeripheralInfo) => {
-        const data = getServiceData(peripheral, 'fdcd');
+        const data = getServiceData(peripheral, SERVICE_UUID);
         if (data == undefined) {
             return;
         }
@@ -99,11 +86,11 @@ const plugin: Plugin<QingpingContext> = {
         };
 
         const event = context.event;
-        if ('temperature' in event) {
+        if (event.temperature !== undefined) {
             stateObjects.push({
                 id: 'temperature',
                 common: {
-                    role: 'value',
+                    role: 'value.temperature',
                     name: 'Temperature',
                     type: 'number',
                     unit: '°C',
@@ -113,11 +100,11 @@ const plugin: Plugin<QingpingContext> = {
                 native: undefined,
             });
         }
-        if ('humidity' in event) {
+        if (event.humidity !== undefined) {
             stateObjects.push({
                 id: 'humidity',
                 common: {
-                    role: 'value',
+                    role: 'value.humidity',
                     name: 'Relative Humidity',
                     type: 'number',
                     unit: '%rF',
@@ -127,11 +114,11 @@ const plugin: Plugin<QingpingContext> = {
                 native: undefined,
             });
         }
-        if ('battery' in event) {
+        if (event.battery !== undefined) {
             stateObjects.push({
                 id: 'battery',
                 common: {
-                    role: 'value',
+                    role: 'value.battery',
                     name: 'Battery',
                     desc: 'Battery status of the sensor',
                     type: 'number',
@@ -151,7 +138,7 @@ const plugin: Plugin<QingpingContext> = {
         }
 
         // The event is simply the value dictionary itself
-        return context.event;
+        return { ...context.event };
     },
 };
 
