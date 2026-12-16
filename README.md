@@ -83,8 +83,11 @@ If you have any device transmitting specially encoded information via advertisem
 * `"eddystone"`: [Eddystone](https://github.com/google/eddystone) beacons (service data `feaa`): UID, URL, unencrypted TLM and EID frames.
 * `"switchbot"`: SwitchBot Meter-family temperature, humidity, and battery advertisements (`fd3d` or `0d00`).
 * `"mi-scale"`: Xiaomi Mi Scale V1 and V2 (service data `181d` and `181b`): weight and whether the value is stabilized.
+* `"govee"`: Govee H5072 and H5075 thermometers (temperature, humidity, battery) from the manufacturer data `ec88`.
 * `"bthome"`: Sensors using the [BTHome](https://bthome.io) protocol. For now this is limited to the `v2` revision of the protocol and does not support encrypted packets.
 * `"qingping"`: Qingping temperature and humidity sensors that broadcast their values as service data with the UUID `fdcd` (temperature, humidity, battery).
+
+For a Govee H5072 or H5075, select the plugin `govee`. The thermometers send their measurement as manufacturer data with the company identifier `0xec88`, followed by an Apple iBeacon block that has no sensor values. The plugin asks for that manufacturer data explicitly. During a local scan with such a request, noble reports advertisements and scan responses separately, so the iBeacon scan response cannot replace the measurement. Scanners that deliver only the last manufacturer block (e.g. some other Bluetooth backends) cannot provide the measurement.
 
 #### Encrypted Xiaomi MiBeacon devices
 To read authenticated Xiaomi MiBeacon v4 or v5 advertisements, select the plugin **Xiaomi** and add the Bluetooth MAC address and the 32-digit hexadecimal bindkey of the device under **Xiaomi MiBeacon bindkeys**. Use the bindkey assigned when the sensor was paired or configured. ioBroker stores the bindkeys encrypted. Exports of the configuration from Admin contain them in plain text. Without a bindkey, encrypted advertisements are ignored. The older encrypted format (MiBeacon v2 and v3) is not supported.
@@ -110,6 +113,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
+- (SimonFischer04) Added the plugin `govee` for the Govee thermometers H5072 and H5075 (temperature, humidity, battery); a local scan now keeps their manufacturer data when a scan response with iBeacon data follows (#862)
 - (SimonFischer04) Plugins can ask for the manufacturer data of a company identifier although services are monitored (local scan, scan server, ble-gateway and pushed advertisements); the Ruuvi Tag formats 3 and 5, which carry no service, are received again, and a valid frame is no longer hidden by an earlier unrelated frame of the same device (#377)
 - (SimonFischer04) Xiaomi: authenticated MiBeacon v4 and v5 advertisements are decoded with a bindkey per device (setting **Xiaomi MiBeacon bindkeys**); the Xiaomi Door and Window Sensor 2 reports `contactOpen` and `doorLeftOpen` (#459, #371)
 - (SimonFischer04) Xiaomi: advertisements with optional I/O capabilities (e.g. the LYWSD02) are decoded correctly, truncated advertisements no longer produce partial values (#365)

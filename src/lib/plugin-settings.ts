@@ -9,6 +9,7 @@ export const SELECTABLE_PLUGINS: readonly string[] = [
     'ruuvi-tag',
     'bthome',
     'qingping',
+    'govee',
     'mi-scale',
     'switchbot',
     'eddystone',
