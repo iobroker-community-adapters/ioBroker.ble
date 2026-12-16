@@ -19,6 +19,8 @@
 	"BTHome v2, e.g. Shelly BLU, thermometers with ATC/pvvx firmware": "BTHome v2, p. ex. Shelly BLU, termómetros com firmware ATC/pvvx",
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "Sensores RuuviTag: temperatura, humidade, pressão do ar, movimento",
 	"Qingping temperature and humidity sensors (service data fdcd)": "Sensores de temperatura e humidade Qingping (dados de serviço fdcd)",
+	"SwitchBot Meter thermometers: temperature, humidity, battery": "Termómetros SwitchBot Meter: temperatura, humidade, bateria",
+	"Xiaomi Mi Scale V1 and V2: weight": "Xiaomi Mi Scale V1 e V2: peso",
 	"Xiaomi MiBeacon sensors, e.g. Flower Care (Mi Flora), Mijia thermometer": "Sensores Xiaomi MiBeacon, p. ex. Flower Care (Mi Flora), termómetro Mijia",
 	"Further plugins": "Outros plugins",
 	"Names of plugins that are not in the list, comma separated": "Nomes de plugins que não estão na lista, separados por vírgula",
