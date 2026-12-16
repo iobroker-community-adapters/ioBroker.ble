@@ -45,7 +45,7 @@ The scan process of the adapter can run as a server on another computer with Blu
 npm install @stoprocent/noble
 node blerp.js --listenPort 8734 --hciDevice 0
 ```
-Then select **Scan server on another computer** in the settings and enter its address as `host:port`, e.g. `192.168.1.20:8734`. The adapter sends the monitored services to the server and connects again when the connection is lost. Servers of older versions scan for the services of their command line (`-s fe95 ...`).
+Then select **Scan server on another computer** in the settings and enter its address as `host:port`, e.g. `192.168.1.20:8734`. The adapter sends the monitored services and the company identifiers of the plugins that read manufacturer data (e.g. `ruuvi-tag`) to the server and connects again when the connection is lost. Servers of older versions scan for the services of their command line (`-s fe95 ...`) only and do not receive devices that send manufacturer data only; update `blerp.js` for those.
 
 ### Advertisements from apps and other adapters
 Apps and other adapters can deliver the advertisements they received to the adapter - whatever Bluetooth source is selected, so a phone or a wall tablet can add the devices next to it to those the host receives. The [ioBroker.visu](https://play.google.com/store/apps/details?id=com.iobroker.visu) app for Android does it with **Forward Bluetooth to ioBroker.ble** (settings, tab Others), through the local web adapter and only while it is connected to the installation locally, never through the cloud.
@@ -110,6 +110,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
+- (SimonFischer04) Plugins can ask for the manufacturer data of a company identifier although services are monitored (local scan, scan server, ble-gateway and pushed advertisements); the Ruuvi Tag formats 3 and 5, which carry no service, are received again, and a valid frame is no longer hidden by an earlier unrelated frame of the same device (#377)
 - (SimonFischer04) Xiaomi: authenticated MiBeacon v4 and v5 advertisements are decoded with a bindkey per device (setting **Xiaomi MiBeacon bindkeys**); the Xiaomi Door and Window Sensor 2 reports `contactOpen` and `doorLeftOpen` (#459, #371)
 - (SimonFischer04) Xiaomi: advertisements with optional I/O capabilities (e.g. the LYWSD02) are decoded correctly, truncated advertisements no longer produce partial values (#365)
 - (SimonFischer04) Xiaomi: when a scan result contains several MiBeacon frames, the latest value of each measurement is used (#518)

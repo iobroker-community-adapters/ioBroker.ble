@@ -32,6 +32,8 @@ export interface Plugin<TContext = any> {
     description: string;
     /** A list of services to include in the scan */
     advertisedServices: string[];
+    /** Bluetooth company identifiers whose manufacturer data is wanted even if no monitored service is advertised */
+    manufacturerIds?: number[];
 
     /** Determines whether this plugin is handling a peripheral or not */
     isHandling: (peripheral: PeripheralInfo) => boolean;
@@ -44,7 +46,7 @@ export interface Plugin<TContext = any> {
 }
 
 export function getServiceData(peripheral: PeripheralInfo, uuid: string): Buffer | undefined {
-    for (const entry of peripheral.advertisement.serviceData) {
+    for (const entry of peripheral.advertisement?.serviceData ?? []) {
         if (entry.uuid === uuid) {
             return entry.data;
         }
