@@ -2,20 +2,55 @@
  * Plugin for Xiaomi devices using the fe95 characteristic
  */
 
+import type {} from '../lib/adapter-config';
 import { Global as _ } from '../lib/global';
 import type { PeripheralInfo } from '../lib/scanProcessInterface';
 import { XiaomiAdvertisement, type XiaomiEvent } from './lib/xiaomi_protocol';
-import { getServiceData, type DeviceObjectDefinition, type Plugin, type StateObjectDefinition } from './plugin';
+import { type DeviceObjectDefinition, type Plugin, type StateObjectDefinition } from './plugin';
 
 interface XiaomiContext {
     event?: XiaomiEvent;
 }
 
-function parseAdvertisementEvent(data: Buffer): XiaomiEvent | undefined {
+let loadedBindkeyConfig: string | undefined;
+const bindkeys = new Map<string, Buffer>();
+
+/**
+ * The bindkey of a device, from the setting xiaomiBindkeys: a JSON list of { address, key }
+ *
+ * @param mac the MAC address of the device, 12 hex digits in lower case
+ */
+function findBindkey(mac: string): Buffer | undefined {
+    const config = _.adapter.config.xiaomiBindkeys;
+    if (config !== loadedBindkeyConfig) {
+        loadedBindkeyConfig = config;
+        bindkeys.clear();
+        try {
+            const rows: unknown = JSON.parse(config || '[]');
+            if (Array.isArray(rows)) {
+                for (const row of rows) {
+                    if (typeof row?.address !== 'string' || typeof row?.key !== 'string') {
+                        continue;
+                    }
+                    const address = row.address.trim().replace(/[:-]/g, '').toLowerCase();
+                    const key = row.key.trim();
+                    if (/^[0-9a-f]{12}$/.test(address) && /^[0-9a-f]{32}$/i.test(key)) {
+                        bindkeys.set(address, Buffer.from(key, 'hex'));
+                    }
+                }
+            }
+        } catch {
+            _.adapter.log.warn('Xiaomi bindkey configuration is invalid.');
+        }
+    }
+    return bindkeys.get(mac);
+}
+
+function parseAdvertisementEvent(data: Buffer, address: string): XiaomiEvent | undefined {
     // try to parse the data
     let advertisement: XiaomiAdvertisement;
     try {
-        advertisement = new XiaomiAdvertisement(data);
+        advertisement = new XiaomiAdvertisement(data, address, findBindkey);
     } catch {
         _.adapter.log.debug(`xiaomi >> failed to parse data`);
         return;
@@ -60,11 +95,10 @@ const plugin: Plugin<XiaomiContext> = {
         // Try to parse advertisement data as a XiaomiEvent to see if this
         // is for us
         let ret = false;
-        const data = getServiceData(p, 'fe95');
-        if (data != undefined) {
-            const event = parseAdvertisementEvent(data);
-            ret = event != undefined;
-        }
+        // (a receiver may deliver several frames of the service, a valid one can follow an incomplete one)
+        ret = p.advertisement.serviceData.some(
+            ({ uuid, data }) => uuid === 'fe95' && parseAdvertisementEvent(data, p.address) != undefined,
+        );
         // store the test result
         testedPeripherals.set(mac, {
             timestamp: Date.now(),
@@ -74,19 +108,20 @@ const plugin: Plugin<XiaomiContext> = {
     },
 
     createContext: (peripheral: PeripheralInfo) => {
-        const data = getServiceData(peripheral, 'fe95');
-        if (data == undefined) {
-            return;
+        let merged: XiaomiEvent | undefined;
+        // Some receivers collect multiple frames of the same service in order.
+        // Keep the most recent value of each measurement carried in those frames.
+        for (const { uuid, data } of peripheral.advertisement?.serviceData ?? []) {
+            if (uuid !== 'fe95') {
+                continue;
+            }
+            _.adapter.log.debug(`xiaomi >> got data: ${data.toString('hex')}`);
+            const event = parseAdvertisementEvent(data, peripheral.address);
+            if (event != undefined) {
+                Object.assign((merged ??= {}), event);
+            }
         }
-
-        _.adapter.log.debug(`xiaomi >> got data: ${data.toString('hex')}`);
-
-        const event = parseAdvertisementEvent(data);
-        if (event == undefined) {
-            return;
-        }
-
-        return { event };
+        return merged && { event: merged };
     },
 
     defineObjects: (context: XiaomiContext) => {
@@ -247,6 +282,19 @@ const plugin: Plugin<XiaomiContext> = {
                 native: undefined,
             });
         }
+        for (const [id, role, name] of [
+            ['contactOpen', 'sensor.door', 'Door or window open'],
+            ['doorLeftOpen', 'indicator.alarm', 'Door or window left open'],
+        ] as const) {
+            if (id in event) {
+                stateObjects.push({
+                    id,
+                    common: { role, name, type: 'boolean', read: true, write: false },
+                    native: undefined,
+                });
+            }
+        }
+
         // Create objects for unknown events
         for (const key of Object.keys(event)) {
             if (key.startsWith('unknown ')) {

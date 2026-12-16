@@ -175,6 +175,12 @@
       }
     ]
   },
+  "encryptedNative": [
+    "xiaomiBindkeys"
+  ],
+  "protectedNative": [
+    "xiaomiBindkeys"
+  ],
   "native": {
     "mode": "",
     "services": "",
@@ -183,6 +189,7 @@
     "gateway": "",
     "pluginList": [],
     "plugins": "",
+    "xiaomiBindkeys": "",
     "allowEmptyDevices": false,
     "rssiThrottle": 0
   },
