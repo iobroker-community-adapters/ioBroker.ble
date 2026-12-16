@@ -1,6 +1,7 @@
 "use strict";
 var import_global = require("../lib/global");
 var import_xiaomi_protocol = require("./lib/xiaomi_protocol");
+var import_plugin = require("./plugin");
 /*!
  * Plugin for Xiaomi devices using the fe95 characteristic
  */
@@ -35,9 +36,11 @@ const plugin = {
       return cached.result;
     }
     let ret = false;
-    ret = p.advertisement.serviceData.some(
-      ({ uuid, data }) => uuid === "fe95" && parseAdvertisementEvent(data) != void 0
-    );
+    const data = (0, import_plugin.getServiceData)(p, "fe95");
+    if (data != void 0) {
+      const event = parseAdvertisementEvent(data);
+      ret = event != void 0;
+    }
     testedPeripherals.set(mac, {
       timestamp: Date.now(),
       result: ret
@@ -45,19 +48,16 @@ const plugin = {
     return ret;
   },
   createContext: (peripheral) => {
-    var _a, _b;
-    let merged;
-    for (const { uuid, data } of (_b = (_a = peripheral.advertisement) == null ? void 0 : _a.serviceData) != null ? _b : []) {
-      if (uuid !== "fe95") {
-        continue;
-      }
-      import_global.Global.adapter.log.debug(`xiaomi >> got data: ${data.toString("hex")}`);
-      const event = parseAdvertisementEvent(data);
-      if (event != void 0) {
-        Object.assign(merged != null ? merged : merged = {}, event);
-      }
+    const data = (0, import_plugin.getServiceData)(peripheral, "fe95");
+    if (data == void 0) {
+      return;
     }
-    return merged && { event: merged };
+    import_global.Global.adapter.log.debug(`xiaomi >> got data: ${data.toString("hex")}`);
+    const event = parseAdvertisementEvent(data);
+    if (event == void 0) {
+      return;
+    }
+    return { event };
   },
   defineObjects: (context) => {
     if (context == void 0 || context.event == void 0) {

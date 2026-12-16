@@ -11,6 +11,7 @@ export const SELECTABLE_PLUGINS: readonly string[] = [
     'qingping',
     'mi-scale',
     'switchbot',
+    'eddystone',
 ];
 
 /**
