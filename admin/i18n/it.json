@@ -19,6 +19,7 @@
 	"BTHome v2, e.g. Shelly BLU, thermometers with ATC/pvvx firmware": "BTHome v2, ad es. Shelly BLU, termometri con firmware ATC/pvvx",
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "Sensori RuuviTag: temperatura, umidità, pressione, movimento",
 	"Qingping temperature and humidity sensors (service data fdcd)": "Sensori di temperatura e umidità Qingping (dati di servizio fdcd)",
+	"Mopeka Pro Check LPG tank sensors: level, temperature, battery": "Sensori per serbatoi GPL Mopeka Pro Check: livello, temperatura, batteria",
 	"Eddystone beacons: UID, URL, TLM and EID frames": "Beacon Eddystone: frame UID, URL, TLM ed EID",
 	"SwitchBot Meter thermometers: temperature, humidity, battery": "Termometri SwitchBot Meter: temperatura, umidità, batteria",
 	"Xiaomi Mi Scale V1 and V2: weight": "Xiaomi Mi Scale V1 e V2: peso",
