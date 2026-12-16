@@ -19,6 +19,8 @@ declare global {
 			pluginList: string[];
 			/** Further plugin names, comma separated. Older settings have all plugins here. */
 			plugins: string;
+			/** Bindkeys of encrypted Xiaomi MiBeacon devices: JSON list of { address, key }. Stored encrypted. */
+			xiaomiBindkeys?: string;
 			allowEmptyDevices: boolean;
 			rssiThrottle: number;
 		}

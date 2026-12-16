@@ -86,6 +86,11 @@ If you have any device transmitting specially encoded information via advertisem
 * `"bthome"`: Sensors using the [BTHome](https://bthome.io) protocol. For now this is limited to the `v2` revision of the protocol and does not support encrypted packets.
 * `"qingping"`: Qingping temperature and humidity sensors that broadcast their values as service data with the UUID `fdcd` (temperature, humidity, battery).
 
+#### Encrypted Xiaomi MiBeacon devices
+To read authenticated Xiaomi MiBeacon v4 or v5 advertisements, select the plugin **Xiaomi** and add the Bluetooth MAC address and the 32-digit hexadecimal bindkey of the device under **Xiaomi MiBeacon bindkeys**. Use the bindkey assigned when the sensor was paired or configured. ioBroker stores the bindkeys encrypted. Exports of the configuration from Admin contain them in plain text. Without a bindkey, encrypted advertisements are ignored. The older encrypted format (MiBeacon v2 and v3) is not supported.
+
+The Xiaomi Door and Window Sensor 2 (MCCGQ02HL) publishes `contactOpen` and `doorLeftOpen` from its contact events. It sends them encrypted, so it needs its bindkey. A packet that carries only the status does not contain the door state.
+
 #### Xiaomi LYWSD03MMC temperature and humidity monitor
 The stock firmware sends encrypted Xiaomi measurements. For passive readings without a bindkey, flash the custom firmware [ATC_MiThermometer](https://github.com/pvvx/ATC_MiThermometer) and configure it to send unencrypted BTHome v2.
 
@@ -105,6 +110,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
+- (SimonFischer04) Xiaomi: authenticated MiBeacon v4 and v5 advertisements are decoded with a bindkey per device (setting **Xiaomi MiBeacon bindkeys**); the Xiaomi Door and Window Sensor 2 reports `contactOpen` and `doorLeftOpen` (#459, #371)
 - (SimonFischer04) Xiaomi: advertisements with optional I/O capabilities (e.g. the LYWSD02) are decoded correctly, truncated advertisements no longer produce partial values (#365)
 - (SimonFischer04) Xiaomi: when a scan result contains several MiBeacon frames, the latest value of each measurement is used (#518)
 - (SimonFischer04) The compiled `build/` directory is no longer tracked in Git (`common.nogit` is set); build from source with `npm ci` and `npm run build`

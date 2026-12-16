@@ -126,3 +126,40 @@ describe('xiaomi plugin => ', () => {
         });
     });
 });
+
+describe('Xiaomi Door and Window Sensor 2 => ', () => {
+    const address = 'e4:aa:ec:81:21:ae';
+
+    before(() => {
+        _['_adapter'] = {
+            log: { debug: () => {}, warn: () => {} },
+            config: { xiaomiBindkeys: JSON.stringify([{ address, key: '017e52d2684779298709b117c0a75a7b' }]) },
+        } as any;
+    });
+
+    function advertisement(hex: string, from = address): any {
+        return {
+            address: from,
+            advertisement: { serviceData: [{ uuid: 'fe95', data: Buffer.from(hex, 'hex') }] },
+        };
+    }
+
+    it('authenticates a captured MiBeacon v5 packet and publishes boolean contact states', () => {
+        const packet = advertisement('58588b09a3ae2181ecaae40e2c553c040000d28a500c');
+        expect(xiaomiPlugin.isHandling(packet)).to.be.true;
+        const context = xiaomiPlugin.createContext(packet)!;
+
+        expect(xiaomiPlugin.getValues(context)).to.deep.equal({ contactOpen: true, doorLeftOpen: true });
+        expect(
+            xiaomiPlugin.defineObjects(context)?.states.map(({ id, common }) => [id, common?.type, common?.role]),
+        ).to.deep.equal([
+            ['contactOpen', 'boolean', 'sensor.door'],
+            ['doorLeftOpen', 'boolean', 'indicator.alarm'],
+        ]);
+    });
+
+    it('is not handled without the bindkey of the device', () => {
+        const packet = advertisement('58588b09a3ae2181ecaae40e2c553c040000d28a500c', 'aa:bb:cc:dd:ee:01');
+        expect(xiaomiPlugin.isHandling(packet)).to.be.false;
+    });
+});
