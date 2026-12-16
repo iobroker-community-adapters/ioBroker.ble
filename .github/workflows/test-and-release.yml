@@ -34,7 +34,9 @@ jobs:
           lint: true
 
 
-  # Runs adapter tests on all supported node versions and OSes
+  # Runs adapter tests on all supported node versions on Linux and Windows.
+  # macOS is left out: its runners often start too late, GitHub cancels the
+  # job, and a cancelled job also skips the deploy.
   adapter-tests:
     needs: [check-and-lint]
     if: contains(github.event.head_commit.message, '[skip ci]') == false
@@ -43,7 +45,7 @@ jobs:
     strategy:
       matrix:
         node-version: [22.x, 24.x, 26.x]
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
 
     steps:
       - uses: ioBroker/testing-action-adapter@v1
