@@ -4,6 +4,10 @@ import xiaomiPlugin from './xiaomi';
 
 describe('xiaomi plugin => ', () => {
     describe('correctly detects which peripherals should be handled => ', () => {
+        before(() => {
+            _['_adapter'] = { log: { debug: () => {}, warn: () => {} }, config: {} } as any;
+        });
+
         it('yes: Valid advertisement data', () => {
             const peripheral = {
                 advertisement: {
@@ -57,6 +61,18 @@ describe('xiaomi plugin => ', () => {
                 address: 'the:address:no:longer:matters',
             };
             expect(xiaomiPlugin.isHandling(peripheral as any)).to.be.false;
+        });
+
+        it('handles a pvvx event after a status-only frame from the same device', () => {
+            const peripheral = {
+                advertisement: { serviceData: [{ uuid: 'fe95', data: Buffer.from('10306f0601d36e14342d58', 'hex') }] },
+                address: '58:2d:34:14:6e:d3',
+            } as any;
+            xiaomiPlugin.isHandling(peripheral).should.be.false;
+            // Captured in issue #750: this packet carries a battery event
+            peripheral.advertisement.serviceData[0].data = Buffer.from('50306f0602d36e14342d580a10016401a801', 'hex');
+            xiaomiPlugin.isHandling(peripheral).should.be.true;
+            expect(xiaomiPlugin.getValues(xiaomiPlugin.createContext(peripheral))).to.deep.equal({ battery: 100 });
         });
 
         it('no: no service data', () => {
