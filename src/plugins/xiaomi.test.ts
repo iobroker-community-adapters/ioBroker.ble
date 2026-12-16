@@ -1,4 +1,5 @@
 import { expect } from 'chai';
+import { Global as _ } from '../lib/global';
 import xiaomiPlugin from './xiaomi';
 
 describe('xiaomi plugin => ', () => {
@@ -64,6 +65,24 @@ describe('xiaomi plugin => ', () => {
                 address: 'the:address:no:longer:matters',
             };
             expect(xiaomiPlugin.isHandling(peripheral as any)).to.be.false;
+        });
+    });
+
+    describe('defineObjects => ', () => {
+        before(() => {
+            _['_adapter'] = { log: { debug: () => {} } } as any;
+        });
+
+        it('defines the states of the mosquito repellent', () => {
+            const objects = xiaomiPlugin.defineObjects({ event: { switch: true, consumable: 75 } })!;
+            expect(objects.states.map(s => [s.id, s.common!.type, s.common!.unit])).to.deep.equal([
+                ['switch', 'boolean', undefined],
+                ['consumable', 'number', '%'],
+            ]);
+            expect(xiaomiPlugin.getValues({ event: { switch: true, consumable: 75 } })).to.deep.equal({
+                switch: true,
+                consumable: 75,
+            });
         });
     });
 });

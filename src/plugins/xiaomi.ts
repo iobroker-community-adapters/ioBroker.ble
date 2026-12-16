@@ -218,6 +218,35 @@ const plugin: Plugin<XiaomiContext> = {
                 native: undefined,
             });
         }
+        if ('switch' in event) {
+            stateObjects.push({
+                id: 'switch',
+                common: {
+                    role: 'indicator',
+                    name: 'Switched on',
+                    desc: 'Whether the device is switched on, e.g. the mosquito repellent',
+                    type: 'boolean',
+                    read: true,
+                    write: false,
+                },
+                native: undefined,
+            });
+        }
+        if ('consumable' in event) {
+            stateObjects.push({
+                id: 'consumable',
+                common: {
+                    role: 'value',
+                    name: 'Consumable',
+                    desc: 'What is left of the consumable, e.g. the tablet of the mosquito repellent',
+                    type: 'number',
+                    unit: '%',
+                    read: true,
+                    write: false,
+                },
+                native: undefined,
+            });
+        }
         // Create objects for unknown events
         for (const key of Object.keys(event)) {
             if (key.startsWith('unknown ')) {

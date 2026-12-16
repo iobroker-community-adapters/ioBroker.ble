@@ -65,6 +65,13 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	Placeholder for next release:
 	### __WORK IN PROGRESS__
 -->
+### __WORK IN PROGRESS__
+- (GermanBluefox) BTHome: the object IDs 0x55 to 0x67 are read (e.g. signed counts, power and current, direction, precipitation, light level, volume storage), as well as the button events `hold_press` and `hold_release` (#875)
+- (GermanBluefox) BTHome: an unknown object ID no longer discards the whole advertisement; the values before it are recorded
+- (GermanBluefox) BTHome: states with spaces or brackets in their name (e.g. `distance_mm`, `uv_index`, `battery_charging`) get their values now; the empty old states (e.g. `distance (mm)`) can be deleted
+- (GermanBluefox) BTHome: values are rounded to the precision of the protocol (25.06 instead of 25.060000000000002)
+- (GermanBluefox) Xiaomi: the mosquito repellent reports whether it is switched on (`switch`) and what is left of its tablet (`consumable`); the old states `unknown_0x1012` and `unknown_0x1013` can be deleted (#754)
+
 ### 1.0.0 (2026-12-11)
 - (copilot) Adapter requires js-controller >= 7.2.5 now
 - (copilot) Adapter requires admin >= 8.3.5 now

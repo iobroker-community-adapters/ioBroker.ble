@@ -5,12 +5,15 @@ interface BTHomeMultilevelSensorDefinition {
     size: number;
     factor?: number;
     unit?: string;
+    /** Names of the values, for sensors that report a level */
+    states?: Record<number, string>;
 }
 
 export interface BTHomeMultilevelSensorData {
     label: string;
     value: number;
     unit?: string;
+    states?: Record<number, string>;
 }
 
 const multilevelSensorsArray: BTHomeMultilevelSensorDefinition[] = [
@@ -23,12 +26,21 @@ const multilevelSensorsArray: BTHomeMultilevelSensorDefinition[] = [
         unit: 'm/s²',
     },
     {
+        id: 0x63,
+        label: 'acceleration (signed)',
+        signed: true,
+        size: 4,
+        factor: 0.000001,
+        unit: 'm/s²',
+    },
+    {
         id: 0x01,
         label: 'battery',
         signed: false,
         size: 1,
         unit: '%',
     },
+    { id: 0x60, label: 'channel', signed: false, size: 1 },
     {
         id: 0x12,
         label: 'co2',
@@ -36,13 +48,31 @@ const multilevelSensorsArray: BTHomeMultilevelSensorDefinition[] = [
         size: 2,
         unit: 'ppm',
     },
+    {
+        id: 0x56,
+        label: 'conductivity',
+        signed: false,
+        size: 2,
+        unit: 'µS/cm',
+    },
     { id: 0x09, label: 'count', signed: false, size: 1 },
     { id: 0x3d, label: 'count', signed: false, size: 2 },
     { id: 0x3e, label: 'count', signed: false, size: 4 },
+    { id: 0x59, label: 'count', signed: true, size: 1 },
+    { id: 0x5a, label: 'count', signed: true, size: 2 },
+    { id: 0x5b, label: 'count', signed: true, size: 4 },
     {
         id: 0x43,
         label: 'current',
         signed: false,
+        size: 2,
+        factor: 0.001,
+        unit: 'A',
+    },
+    {
+        id: 0x5d,
+        label: 'current',
+        signed: true,
         size: 2,
         factor: 0.001,
         unit: 'A',
@@ -54,6 +84,14 @@ const multilevelSensorsArray: BTHomeMultilevelSensorDefinition[] = [
         size: 2,
         factor: 0.01,
         unit: '°C',
+    },
+    {
+        id: 0x5e,
+        label: 'direction',
+        signed: false,
+        size: 2,
+        factor: 0.01,
+        unit: '°',
     },
     {
         id: 0x40,
@@ -93,6 +131,14 @@ const multilevelSensorsArray: BTHomeMultilevelSensorDefinition[] = [
         size: 3,
         factor: 0.001,
         unit: 'kWh',
+    },
+    {
+        id: 0x66,
+        label: 'frequency',
+        signed: false,
+        size: 2,
+        factor: 0.01,
+        unit: 'Hz',
     },
     {
         id: 0x4b,
@@ -140,6 +186,13 @@ const multilevelSensorsArray: BTHomeMultilevelSensorDefinition[] = [
         size: 3,
         factor: 0.01,
         unit: 'lux',
+    },
+    {
+        id: 0x64,
+        label: 'light level',
+        signed: false,
+        size: 1,
+        states: { 0: 'dark', 1: 'twilight', 2: 'bright' },
     },
     {
         id: 0x06,
@@ -195,12 +248,35 @@ const multilevelSensorsArray: BTHomeMultilevelSensorDefinition[] = [
         unit: 'W',
     },
     {
+        id: 0x5c,
+        label: 'power',
+        signed: true,
+        size: 4,
+        factor: 0.01,
+        unit: 'W',
+    },
+    {
+        id: 0x5f,
+        label: 'precipitation',
+        signed: false,
+        size: 2,
+        factor: 0.1,
+        unit: 'mm',
+    },
+    {
         id: 0x04,
         label: 'pressure',
         signed: false,
         size: 3,
         factor: 0.01,
         unit: 'hPa',
+    },
+    {
+        id: 0x67,
+        label: 'progress',
+        signed: false,
+        size: 1,
+        unit: '%',
     },
     {
         id: 0x3f,
@@ -211,12 +287,43 @@ const multilevelSensorsArray: BTHomeMultilevelSensorDefinition[] = [
         unit: '°',
     },
     {
+        id: 0x61,
+        label: 'rotational speed',
+        signed: false,
+        size: 2,
+        unit: 'rpm',
+    },
+    { id: 0x65, label: 'settings revision', signed: false, size: 1 },
+    {
         id: 0x44,
         label: 'speed',
         signed: false,
         size: 2,
         factor: 0.01,
         unit: 'm/s',
+    },
+    {
+        id: 0x62,
+        label: 'speed (signed)',
+        signed: true,
+        size: 4,
+        factor: 0.000001,
+        unit: 'm/s',
+    },
+    {
+        id: 0x57,
+        label: 'temperature',
+        signed: true,
+        size: 1,
+        unit: '°C',
+    },
+    {
+        id: 0x58,
+        label: 'temperature',
+        signed: true,
+        size: 1,
+        factor: 0.35,
+        unit: '°C',
     },
     {
         id: 0x45,
@@ -281,8 +388,16 @@ const multilevelSensorsArray: BTHomeMultilevelSensorDefinition[] = [
         unit: 'mL',
     },
     {
+        id: 0x55,
+        label: 'volume storage',
+        signed: false,
+        size: 4,
+        factor: 0.001,
+        unit: 'L',
+    },
+    {
         id: 0x49,
-        label: 'volume Flow Rate',
+        label: 'volume flow rate',
         signed: false,
         size: 2,
         factor: 0.001,
@@ -308,6 +423,36 @@ const multilevelSensorsArray: BTHomeMultilevelSensorDefinition[] = [
 const multilevelSensorDefinitions = new Map<number, BTHomeMultilevelSensorDefinition>(
     multilevelSensorsArray.map(def => [def.id, def] as const),
 );
+
+/**
+ * Multiplies a raw value with its factor and rounds the result to the decimals of the factor,
+ * so e.g. 2506 * 0.01 gives 25.06 and not 25.060000000000002
+ *
+ * @param raw the value as transmitted
+ * @param factor the factor of the sensor
+ */
+function applyFactor(raw: number, factor: number): number {
+    const decimals = String(factor).split('.')[1]?.length ?? 0;
+    return Number((raw * factor).toFixed(decimals));
+}
+
+/** Lengths of the device information objects, which carry no sensor values */
+const deviceInformationSizes = new Map<number, number>([
+    [0xf0, 2], // device type id
+    [0xf1, 4], // firmware version (4 parts)
+    [0xf2, 3], // firmware version (3 parts)
+]);
+
+const buttonEvents = new Map<number, BTHomeButtonEvent>([
+    [0x01, 'press'],
+    [0x02, 'double_press'],
+    [0x03, 'triple_press'],
+    [0x04, 'long_press'],
+    [0x05, 'long_double_press'],
+    [0x06, 'long_triple_press'],
+    [0x80, 'hold_press'],
+    [0x81, 'hold_release'],
+]);
 
 interface BTHomeBinarySensorDefinition {
     id: number;
@@ -406,16 +551,20 @@ const binarySensorDefinitions = new Map<number, BTHomeBinarySensorDefinition>(
     binarySensorsArray.map(def => [def.id, def] as const),
 );
 
+export type BTHomeButtonEvent =
+    | 'press' // 0x01
+    | 'double_press' // 0x02
+    | 'triple_press' // 0x03
+    | 'long_press' // 0x04
+    | 'long_double_press' // 0x05
+    | 'long_triple_press' // 0x06
+    | 'hold_press' // 0x80
+    | 'hold_release'; // 0x81
+
 export type BTHomeEvent =
     | {
           type: 'button';
-          event?:
-              | 'press' // 0x01
-              | 'double_press' // 0x02
-              | 'triple_press' // 0x03
-              | 'long_press' // 0x04
-              | 'long_double_press' // 0x05
-              | 'long_triple_press'; // 0x06
+          event?: BTHomeButtonEvent;
       }
     | {
           type: 'dimmer';
@@ -472,7 +621,7 @@ export class BTHomeAdvertisement {
                 const def = multilevelSensorDefinitions.get(objectId)!;
                 let value = def.signed ? data.readIntLE(1, def.size) : data.readUIntLE(1, def.size);
                 if (def.factor) {
-                    value *= def.factor;
+                    value = applyFactor(value, def.factor);
                 }
                 const sensorData: BTHomeMultilevelSensorData = {
                     label: def.label,
@@ -480,6 +629,9 @@ export class BTHomeAdvertisement {
                 };
                 if (def.unit) {
                     sensorData.unit = def.unit;
+                }
+                if (def.states) {
+                    sensorData.states = def.states;
                 }
                 multilevelSensors.push(sensorData);
 
@@ -501,17 +653,10 @@ export class BTHomeAdvertisement {
                 const event: BTHomeEvent = {
                     type: 'button',
                 };
-                if (eventId !== 0x00) {
-                    event.event = (
-                        [
-                            'press',
-                            'double_press',
-                            'triple_press',
-                            'long_press',
-                            'long_double_press',
-                            'long_triple_press',
-                        ] as const
-                    )[eventId - 1];
+                // 0x00: no event in this slot
+                const name = buttonEvents.get(eventId);
+                if (name) {
+                    event.event = name;
                 }
                 events.push(event);
 
@@ -559,8 +704,14 @@ export class BTHomeAdvertisement {
                     value,
                 });
                 data = data.slice(2 + length);
+            } else if (deviceInformationSizes.has(objectId)) {
+                // device type and firmware version: no sensor values
+                data = data.slice(1 + deviceInformationSizes.get(objectId)!);
             } else {
-                throw new Error(`Unsupported BTHome object ID ${objectId.toString(16)}`);
+                // The length of an unknown object is unknown, so nothing after it can be read. The objects are
+                // sent in the order of their IDs, so the ones read until here are complete and stay valid.
+                this.unsupportedObjectId = objectId;
+                break;
             }
         }
 
@@ -575,6 +726,8 @@ export class BTHomeAdvertisement {
     public readonly triggerBased: boolean;
 
     public readonly packetId?: number;
+    /** The first object ID this parser does not know; it stopped reading there */
+    public readonly unsupportedObjectId?: number;
 
     public readonly multilevelSensors: readonly BTHomeMultilevelSensorData[];
     public readonly binarySensors: readonly BTHomeBinarySensorData[];

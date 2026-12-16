@@ -27,12 +27,22 @@ export enum XiaomiEventIDs_Internal {
     Fertility = 0x1009,
     Battery = 0x100a,
     TemperatureAndHumidity = 0x100d, // 2 byte temperature / 10, 2 byte humidity / 10
+    Switch = 0x1012, // 1 byte: 0 = off, 1 = on (e.g. mosquito repellent)
+    Consumable = 0x1013, // 1 byte: remaining consumable in % (e.g. repellent tablet)
 }
 
 export type XiaomiEventIDs =
-    'temperature' | 'humidity' | 'illuminance' | 'moisture' | 'fertility' | 'battery' | 'kettleStatus';
+    | 'temperature'
+    | 'humidity'
+    | 'illuminance'
+    | 'moisture'
+    | 'fertility'
+    | 'battery'
+    | 'kettleStatus'
+    | 'switch'
+    | 'consumable';
 
-export type XiaomiEvent = Partial<Record<XiaomiEventIDs, number>>;
+export type XiaomiEvent = Partial<Record<XiaomiEventIDs, number | boolean>>;
 type ValueTransform = (val: number, eventID?: XiaomiEventIDs_Internal) => XiaomiEvent;
 
 // value transforms translate the internal data structure to the external one
@@ -61,6 +71,8 @@ const valueTransforms: Partial<Record<keyof typeof XiaomiEventIDs_Internal, Valu
         kettleStatus: val & 0xff,
         temperature: val >>> 8,
     }),
+    Switch: val => ({ switch: val !== 0 }),
+    Consumable: val => ({ consumable: val }),
 };
 
 export class XiaomiAdvertisement {
