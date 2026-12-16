@@ -18,6 +18,7 @@
 	"Decode the data of the devices. Devices without a plugin get their raw data only.": "Décodent les données des appareils. Les appareils sans plugin ne reçoivent que leurs données brutes.",
 	"BTHome v2, e.g. Shelly BLU, thermometers with ATC/pvvx firmware": "BTHome v2, p. ex. Shelly BLU, thermomètres avec le firmware ATC/pvvx",
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "Capteurs RuuviTag : température, humidité, pression, mouvement",
+	"Qingping temperature and humidity sensors (service data fdcd)": "Capteurs de température et d'humidité Qingping (données de service fdcd)",
 	"Xiaomi MiBeacon sensors, e.g. Flower Care (Mi Flora), Mijia thermometer": "Capteurs Xiaomi MiBeacon, p. ex. Flower Care (Mi Flora), thermomètre Mijia",
 	"Further plugins": "Autres plugins",
 	"Names of plugins that are not in the list, comma separated": "Noms des plugins absents de la liste, séparés par des virgules",
@@ -28,5 +29,7 @@
 	"Allow creation of devices without advertised data": "Créer des appareils sans données annoncées",
 	"Accept new devices": "Accepter de nouveaux appareils",
 	"Records every new device that sends a monitored service. This will be automatically disabled after 5 minutes. To add single devices, use the scan in the tab Devices.": "Enregistre chaque nouvel appareil qui envoie un service surveillé. Désactivé automatiquement après 5 minutes. Pour ajouter des appareils un par un, utilisez la recherche de l’onglet Appareils.",
-	"Devices": "Appareils"
+	"Devices": "Appareils",
+	"None, only advertisements from apps and other adapters": "Aucune, seulement les annonces des applications et d'autres adaptateurs",
+	"This instance does not scan itself. It receives the advertisements that apps and other adapters deliver to it, e.g. the ioBroker.visu app for Android with \"Forward Bluetooth to ioBroker.ble\" switched on. Every other source accepts them as well.": "Cette instance ne scanne pas elle-même. Elle reçoit les annonces que lui transmettent des applications et d'autres adaptateurs, p. ex. l'application ioBroker.visu pour Android avec « Transférer le Bluetooth vers ioBroker.ble » activé. Toutes les autres sources les acceptent également."
 }

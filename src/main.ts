@@ -4,6 +4,12 @@ import { Socket } from 'node:net';
 import * as path from 'node:path';
 import { BleGatewayClient, type BleGatewayPacket } from './lib/ble-gateway-client';
 import { BleDeviceManagement } from './lib/device-management';
+import {
+    GATEWAY_ADVERTISEMENTS,
+    PushedGateways,
+    parseGatewayAdvertisements,
+    type GatewayResponse,
+} from './lib/gateway-advertisements';
 import { Global as _ } from './lib/global';
 import {
     controllerDescription,
@@ -30,8 +36,11 @@ import { bluetoothControllerUsers, registerUsedResource } from './lib/usedResour
 import plugins from './plugins';
 import type { Plugin } from './plugins/plugin';
 
-/** Where the advertisements come from */
-type SourceMode = 'local' | 'gateway' | 'remote';
+/**
+ * Where the advertisements come from. "none": no source of its own, only what other adapters and apps
+ * deliver via sendTo (gateway:advertisements), which every other mode accepts as well
+ */
+type SourceMode = 'local' | 'gateway' | 'remote' | 'none';
 
 let enabledPlugins: Plugin[];
 let services: string[] = [];
@@ -76,6 +85,8 @@ let socket: Socket | undefined;
 let gatewayClient: BleGatewayClient | undefined;
 /** The devices a scan of the device manager received, keyed by the lower case MAC address; set while it runs */
 let nearby: Map<string, NearbyDevice> | undefined;
+/** The gateways of other adapters and apps that deliver advertisements via sendTo */
+const pushedGateways = new PushedGateways();
 
 // Adapter-Objekt erstellen
 const adapter = utils.adapter({
@@ -128,6 +139,9 @@ const adapter = utils.adapter({
         // It registers its own message handler, which answers the messages dm:*
         new BleDeviceManagement(adapter, { isUnloading: () => unloading, scanBlocker, scanNearby, addDevices });
 
+        // Says in the log when a gateway of another adapter or an app stops delivering
+        adapter.setInterval(sweepPushedGateways, 60000);
+
         // And start scanning
         if (!process.env.TESTING) {
             // Settings of older versions are completed once: js-controller restarts the instance with them
@@ -145,6 +159,12 @@ const adapter = utils.adapter({
                     break;
                 case 'remote':
                     connectToBLEServer();
+                    break;
+                case 'none':
+                    adapter.log.info(
+                        `No Bluetooth source of its own: receiving only what other adapters and apps deliver (${GATEWAY_ADVERTISEMENTS})`,
+                    );
+                    setConnected(false);
                     break;
                 default:
                     await startLocalScan();
@@ -224,6 +244,9 @@ const adapter = utils.adapter({
             case 'listHciAdapters':
                 void sendControllerList(obj);
                 return;
+            case GATEWAY_ADVERTISEMENTS:
+                receivePushedAdvertisements(obj);
+                return;
             default:
                 if (obj.callback) {
                     adapter.sendTo(obj.from, obj.command, { error: 'Unknown command!' }, obj.callback);
@@ -266,6 +289,9 @@ function configuredServices(): string[] {
  */
 async function determineMode(changes: Partial<ioBroker.AdapterConfig>): Promise<SourceMode> {
     const configured = adapter.config.mode;
+    if (configured === 'none') {
+        return 'none';
+    }
     if (configured === 'local' || configured === 'gateway' || configured === 'remote') {
         if (configured === 'gateway' && !adapter.config.gateway?.trim()) {
             adapter.log.error('No ble-gateway instance is selected in the settings, using the local Bluetooth adapter');
@@ -480,6 +506,52 @@ function connectToBLEServer(): void {
     current.connect({ host, port: +port });
 }
 
+// ---- Advertisements other adapters and apps deliver -------------------------------------------
+
+/**
+ * Answers "gateway:advertisements" (see gateway-advertisements.ts): advertisements another adapter or an
+ * app such as ioBroker.visu received, in addition to the source of the settings. They are filtered by the
+ * monitored services here, which the local scan leaves to noble and the ble-gateway to its subscription.
+ *
+ * @param obj the message
+ */
+function receivePushedAdvertisements(obj: ioBroker.Message): void {
+    const reply = (response: GatewayResponse<{ accepted: number; rejected: number }>): void => {
+        if (obj.callback) {
+            adapter.sendTo(obj.from, obj.command, response, obj.callback);
+        }
+    };
+    const sender = (obj.from || '').replace(/^system\.adapter\./, '');
+    const parsed = parseGatewayAdvertisements(sender, obj.message);
+    if ('error' in parsed) {
+        adapter.log.debug(`Invalid ${GATEWAY_ADVERTISEMENTS} from ${sender}: ${parsed.error.message}`);
+        reply(parsed);
+        return;
+    }
+    if (pushedGateways.seen(parsed.gatewayId)) {
+        adapter.log.info(`Receiving advertisements from ${parsed.gatewayId}`);
+        if (mode === 'none') {
+            setConnected(true);
+        }
+    }
+    for (const peripheral of parsed.peripherals) {
+        collectNearby(peripheral);
+        if (matchesServices(peripheral, services)) {
+            void onDiscover(peripheral);
+        }
+    }
+    reply({ error: null, result: { accepted: parsed.peripherals.length, rejected: parsed.rejected } });
+}
+
+function sweepPushedGateways(): void {
+    for (const gatewayId of pushedGateways.sweep()) {
+        adapter.log.info(`No advertisements from ${gatewayId} for 5 minutes`);
+    }
+    if (mode === 'none' && connected !== pushedGateways.active()) {
+        setConnected(pushedGateways.active());
+    }
+}
+
 // ---- ble-gateway ------------------------------------------------------------------------------
 
 function startGatewaySubscription(gateway: string): void {
@@ -613,7 +685,8 @@ function scanBlocker(): 'notReady' | 'busy' | null {
     if (nearby) {
         return 'busy';
     }
-    return connected ? null : 'notReady';
+    // A phone or another adapter that delivers advertisements is enough to scan with
+    return connected || pushedGateways.active() ? null : 'notReady';
 }
 
 /**
@@ -661,6 +734,9 @@ function setScanAll(on: boolean): void {
             } else {
                 void gatewayClient?.unsubscribe('ble-scan').catch(() => undefined);
             }
+            break;
+        case 'none':
+            // Delivered advertisements arrive unfiltered; the monitored services are chosen on arrival
             break;
     }
 }

@@ -18,6 +18,7 @@
 	"Decode the data of the devices. Devices without a plugin get their raw data only.": "Decodificano i dati dei dispositivi. I dispositivi senza plugin ricevono solo i dati grezzi.",
 	"BTHome v2, e.g. Shelly BLU, thermometers with ATC/pvvx firmware": "BTHome v2, ad es. Shelly BLU, termometri con firmware ATC/pvvx",
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "Sensori RuuviTag: temperatura, umidità, pressione, movimento",
+	"Qingping temperature and humidity sensors (service data fdcd)": "Sensori di temperatura e umidità Qingping (dati di servizio fdcd)",
 	"Xiaomi MiBeacon sensors, e.g. Flower Care (Mi Flora), Mijia thermometer": "Sensori Xiaomi MiBeacon, ad es. Flower Care (Mi Flora), termometro Mijia",
 	"Further plugins": "Altri plugin",
 	"Names of plugins that are not in the list, comma separated": "Nomi dei plugin che non sono nell'elenco, separati da virgola",
@@ -28,5 +29,7 @@
 	"Allow creation of devices without advertised data": "Creare dispositivi senza dati annunciati",
 	"Accept new devices": "Accetta nuovi dispositivi",
 	"Records every new device that sends a monitored service. This will be automatically disabled after 5 minutes. To add single devices, use the scan in the tab Devices.": "Registra ogni nuovo dispositivo che invia un servizio monitorato. Si disattiva automaticamente dopo 5 minuti. Per aggiungere singoli dispositivi usa la ricerca nella scheda Dispositivi.",
-	"Devices": "Dispositivi"
+	"Devices": "Dispositivi",
+	"None, only advertisements from apps and other adapters": "Nessuna, solo annunci da app e altri adattatori",
+	"This instance does not scan itself. It receives the advertisements that apps and other adapters deliver to it, e.g. the ioBroker.visu app for Android with \"Forward Bluetooth to ioBroker.ble\" switched on. Every other source accepts them as well.": "Questa istanza non esegue la scansione da sola. Riceve gli annunci che le inviano app e altri adattatori, ad es. l'app ioBroker.visu per Android con \"Inoltra Bluetooth a ioBroker.ble\" attivato. Anche tutte le altre sorgenti li accettano."
 }

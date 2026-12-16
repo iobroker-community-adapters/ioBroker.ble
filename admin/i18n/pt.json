@@ -18,6 +18,7 @@
 	"Decode the data of the devices. Devices without a plugin get their raw data only.": "Descodificam os dados dos dispositivos. Dispositivos sem plugin recebem apenas os dados brutos.",
 	"BTHome v2, e.g. Shelly BLU, thermometers with ATC/pvvx firmware": "BTHome v2, p. ex. Shelly BLU, termómetros com firmware ATC/pvvx",
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "Sensores RuuviTag: temperatura, humidade, pressão do ar, movimento",
+	"Qingping temperature and humidity sensors (service data fdcd)": "Sensores de temperatura e humidade Qingping (dados de serviço fdcd)",
 	"Xiaomi MiBeacon sensors, e.g. Flower Care (Mi Flora), Mijia thermometer": "Sensores Xiaomi MiBeacon, p. ex. Flower Care (Mi Flora), termómetro Mijia",
 	"Further plugins": "Outros plugins",
 	"Names of plugins that are not in the list, comma separated": "Nomes de plugins que não estão na lista, separados por vírgula",
@@ -28,5 +29,7 @@
 	"Allow creation of devices without advertised data": "Criar dispositivos sem dados anunciados",
 	"Accept new devices": "Aceitar novos dispositivos",
 	"Records every new device that sends a monitored service. This will be automatically disabled after 5 minutes. To add single devices, use the scan in the tab Devices.": "Regista cada novo dispositivo que envia um serviço monitorizado. É desativado automaticamente após 5 minutos. Para adicionar dispositivos individuais, use a procura no separador Dispositivos.",
-	"Devices": "Dispositivos"
+	"Devices": "Dispositivos",
+	"None, only advertisements from apps and other adapters": "Nenhuma, apenas anúncios de aplicativos e outros adaptadores",
+	"This instance does not scan itself. It receives the advertisements that apps and other adapters deliver to it, e.g. the ioBroker.visu app for Android with \"Forward Bluetooth to ioBroker.ble\" switched on. Every other source accepts them as well.": "Esta instância não faz a varredura sozinha. Ela recebe os anúncios que aplicativos e outros adaptadores lhe entregam, p. ex. o aplicativo ioBroker.visu para Android com \"Encaminhar Bluetooth para ioBroker.ble\" ativado. Todas as outras fontes também os aceitam."
 }

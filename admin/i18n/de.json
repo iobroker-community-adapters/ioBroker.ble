@@ -18,6 +18,7 @@
 	"Decode the data of the devices. Devices without a plugin get their raw data only.": "Entschlüsseln die Daten der Geräte. Geräte ohne Plugin bekommen nur ihre Rohdaten.",
 	"BTHome v2, e.g. Shelly BLU, thermometers with ATC/pvvx firmware": "BTHome v2, z. B. Shelly BLU, Thermometer mit ATC/pvvx-Firmware",
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "RuuviTag-Sensoren: Temperatur, Feuchte, Luftdruck, Bewegung",
+	"Qingping temperature and humidity sensors (service data fdcd)": "Qingping-Temperatur- und Feuchtigkeitssensoren (Service-Daten fdcd)",
 	"Xiaomi MiBeacon sensors, e.g. Flower Care (Mi Flora), Mijia thermometer": "Xiaomi-MiBeacon-Sensoren, z. B. Flower Care (Mi Flora), Mijia-Thermometer",
 	"Further plugins": "Weitere Plugins",
 	"Names of plugins that are not in the list, comma separated": "Namen von Plugins, die nicht in der Liste stehen, durch Komma getrennt",
@@ -28,5 +29,7 @@
 	"Allow creation of devices without advertised data": "Geräte ohne gesendete Daten anlegen",
 	"Accept new devices": "Neue Geräte annehmen",
 	"Records every new device that sends a monitored service. This will be automatically disabled after 5 minutes. To add single devices, use the scan in the tab Devices.": "Erfasst jedes neue Gerät, das einen überwachten Dienst sendet. Wird nach 5 Minuten automatisch deaktiviert. Einzelne Geräte fügst du über die Suche im Tab Geräte hinzu.",
-	"Devices": "Geräte"
+	"Devices": "Geräte",
+	"None, only advertisements from apps and other adapters": "Keine, nur Advertisements von Apps und anderen Adaptern",
+	"This instance does not scan itself. It receives the advertisements that apps and other adapters deliver to it, e.g. the ioBroker.visu app for Android with \"Forward Bluetooth to ioBroker.ble\" switched on. Every other source accepts them as well.": "Diese Instanz scannt nicht selbst. Sie empfängt die Advertisements, die Apps und andere Adapter ihr liefern, z. B. die App ioBroker.visu für Android mit eingeschaltetem „Bluetooth an ioBroker.ble weiterleiten“. Jede andere Quelle nimmt sie ebenfalls an."
 }

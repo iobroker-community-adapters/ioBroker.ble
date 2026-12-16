@@ -18,6 +18,7 @@
 	"Decode the data of the devices. Devices without a plugin get their raw data only.": "Decoderen de gegevens van de apparaten. Apparaten zonder plug-in krijgen alleen hun ruwe gegevens.",
 	"BTHome v2, e.g. Shelly BLU, thermometers with ATC/pvvx firmware": "BTHome v2, bijv. Shelly BLU, thermometers met ATC/pvvx-firmware",
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "RuuviTag-sensoren: temperatuur, vochtigheid, luchtdruk, beweging",
+	"Qingping temperature and humidity sensors (service data fdcd)": "Qingping temperatuur- en vochtigheidssensoren (servicegegevens fdcd)",
 	"Xiaomi MiBeacon sensors, e.g. Flower Care (Mi Flora), Mijia thermometer": "Xiaomi MiBeacon-sensoren, bijv. Flower Care (Mi Flora), Mijia-thermometer",
 	"Further plugins": "Andere plug-ins",
 	"Names of plugins that are not in the list, comma separated": "Namen van plug-ins die niet in de lijst staan, gescheiden door komma's",
@@ -28,5 +29,7 @@
 	"Allow creation of devices without advertised data": "Apparaten zonder geadverteerde gegevens aanmaken",
 	"Accept new devices": "Nieuwe apparaten accepteren",
 	"Records every new device that sends a monitored service. This will be automatically disabled after 5 minutes. To add single devices, use the scan in the tab Devices.": "Registreert elk nieuw apparaat dat een bewaakte service stuurt. Wordt na 5 minuten automatisch uitgeschakeld. Losse apparaten voeg je toe via de zoekfunctie in het tabblad Apparaten.",
-	"Devices": "Apparaten"
+	"Devices": "Apparaten",
+	"None, only advertisements from apps and other adapters": "Geen, alleen advertenties van apps en andere adapters",
+	"This instance does not scan itself. It receives the advertisements that apps and other adapters deliver to it, e.g. the ioBroker.visu app for Android with \"Forward Bluetooth to ioBroker.ble\" switched on. Every other source accepts them as well.": "Deze instantie scant niet zelf. Ze ontvangt de advertenties die apps en andere adapters aanleveren, bijv. de app ioBroker.visu voor Android met \"Bluetooth doorsturen naar ioBroker.ble\" ingeschakeld. Elke andere bron accepteert ze ook."
 }

@@ -18,6 +18,7 @@
 	"Decode the data of the devices. Devices without a plugin get their raw data only.": "Расшифровывают данные устройств. Устройства без плагина получают только необработанные данные.",
 	"BTHome v2, e.g. Shelly BLU, thermometers with ATC/pvvx firmware": "BTHome v2, например Shelly BLU, термометры с прошивкой ATC/pvvx",
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "Датчики RuuviTag: температура, влажность, давление, движение",
+	"Qingping temperature and humidity sensors (service data fdcd)": "Датчики температуры и влажности Qingping (данные сервиса fdcd)",
 	"Xiaomi MiBeacon sensors, e.g. Flower Care (Mi Flora), Mijia thermometer": "Датчики Xiaomi MiBeacon, например Flower Care (Mi Flora), термометр Mijia",
 	"Further plugins": "Другие плагины",
 	"Names of plugins that are not in the list, comma separated": "Имена плагинов, которых нет в списке, через запятую",
@@ -28,5 +29,7 @@
 	"Allow creation of devices without advertised data": "Создавать устройства без объявленных данных",
 	"Accept new devices": "Принимать новые устройства",
 	"Records every new device that sends a monitored service. This will be automatically disabled after 5 minutes. To add single devices, use the scan in the tab Devices.": "Записывает каждое новое устройство, передающее отслеживаемый сервис. Автоматически отключается через 5 минут. Отдельные устройства добавляйте через поиск на вкладке «Устройства».",
-	"Devices": "Устройства"
+	"Devices": "Устройства",
+	"None, only advertisements from apps and other adapters": "Нет, только объявления от приложений и других адаптеров",
+	"This instance does not scan itself. It receives the advertisements that apps and other adapters deliver to it, e.g. the ioBroker.visu app for Android with \"Forward Bluetooth to ioBroker.ble\" switched on. Every other source accepts them as well.": "Этот экземпляр сам не сканирует. Он принимает объявления, которые ему передают приложения и другие адаптеры, например приложение ioBroker.visu для Android с включённой опцией «Пересылать Bluetooth в ioBroker.ble». Любой другой источник их тоже принимает."
 }
