@@ -31,7 +31,8 @@ const SELECTABLE_PLUGINS = [
   "bthome",
   "qingping",
   "mi-scale",
-  "switchbot"
+  "switchbot",
+  "eddystone"
 ];
 function pluginNames(value) {
   const names = Array.isArray(value) ? value : typeof value === "string" ? value.split(",") : [];

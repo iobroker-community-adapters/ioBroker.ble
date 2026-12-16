@@ -106,33 +106,16 @@ class XiaomiAdvertisement {
     }
     let offset = 5;
     if (this._hasMacAddress) {
-      if (data.length < offset + 6) {
-        throw new Error("Truncated MiBeacon MAC address");
-      }
       this._macAddress = reverseBuffer(data.slice(offset, offset + 6)).toString("hex");
       offset += 6;
     }
     if (this._hasCapabilities) {
-      if (data.length <= offset) {
-        throw new Error("Truncated MiBeacon capabilities");
-      }
-      this._capabilities = data[offset++];
-      if ((this._capabilities & 32) !== 0) {
-        if (data.length <= offset) {
-          throw new Error("Truncated MiBeacon I/O capabilities");
-        }
-        offset++;
-      }
+      this._capabilities = data[offset];
+      offset++;
     }
     if (this._hasEvent) {
-      if (data.length < offset + 3) {
-        throw new Error("Truncated MiBeacon event");
-      }
       const eventID = data.readUInt16LE(offset);
       const dataLength = data[offset + 2];
-      if (data.length < offset + 3 + dataLength) {
-        throw new Error("Truncated MiBeacon event");
-      }
       const eventData = data.slice(offset + 3, offset + 3 + dataLength);
       const numericData = parseNumberLE(eventData);
       if (XiaomiEventIDs_Internal[eventID] in valueTransforms) {
