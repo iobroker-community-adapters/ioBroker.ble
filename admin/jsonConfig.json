@@ -108,6 +108,18 @@
 							"description": "RuuviTag sensors: temperature, humidity, air pressure, movement"
 						},
 						{
+							"value": "switchbot",
+							"label": "SwitchBot",
+							"noTranslation": true,
+							"description": "SwitchBot Meter thermometers: temperature, humidity, battery"
+						},
+						{
+							"value": "mi-scale",
+							"label": "Mi Scale",
+							"noTranslation": true,
+							"description": "Xiaomi Mi Scale V1 and V2: weight"
+						},
+						{
 							"value": "xiaomi",
 							"label": "Xiaomi",
 							"noTranslation": true,

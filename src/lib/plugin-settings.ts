@@ -4,7 +4,14 @@
  */
 
 /** The plugins the settings offer in the list, in lower case as the settings store them */
-export const SELECTABLE_PLUGINS: readonly string[] = ['xiaomi', 'ruuvi-tag', 'bthome', 'qingping'];
+export const SELECTABLE_PLUGINS: readonly string[] = [
+    'xiaomi',
+    'ruuvi-tag',
+    'bthome',
+    'qingping',
+    'mi-scale',
+    'switchbot',
+];
 
 /**
  * Lower case plugin names of a setting
