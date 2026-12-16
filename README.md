@@ -88,6 +88,9 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	Placeholder for next release:
 	### __WORK IN PROGRESS__
 -->
+### __WORK IN PROGRESS__
+- (SimonFischer04) Xiaomi: when a scan result contains several MiBeacon frames, the latest value of each measurement is used (#518)
+
 ### 1.1.0 (2026-12-16)
 - (GermanBluefox) Apps and other adapters can deliver BLE advertisements via `sendTo` (`gateway:advertisements`, the message of ble2), in addition to the Bluetooth source; the ioBroker.visu app for Android does it while it is connected locally
 - (GermanBluefox) New Bluetooth source "None": the instance records only advertisements that apps and other adapters deliver
