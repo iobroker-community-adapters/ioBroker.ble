@@ -88,7 +88,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	Placeholder for next release:
 	### __WORK IN PROGRESS__
 -->
-### __WORK IN PROGRESS__
+### 1.1.0 (2026-12-16)
 - (GermanBluefox) Apps and other adapters can deliver BLE advertisements via `sendTo` (`gateway:advertisements`, the message of ble2), in addition to the Bluetooth source; the ioBroker.visu app for Android does it while it is connected locally
 - (GermanBluefox) New Bluetooth source "None": the instance records only advertisements that apps and other adapters deliver
 - (XHunter74) Added the plugin `qingping` for Qingping temperature and humidity sensors
@@ -124,10 +124,6 @@ This adapter would not have been possible without the great work of @AlCalzone (
 ### 0.13.4 (2023-07-06)
 * Very experimental support for scanning on a remote host (#793)
 * Another attempt at updating `noble`. Hopefully this version works now...
-
-### 0.13.3 (2023-02-05)
-* Updated `noble` again. This should fix the automatic rebuild after Node.js upgrades and the previous performance issues.
-
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 

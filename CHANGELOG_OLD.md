@@ -1,4 +1,7 @@
 # Older changes
+## 0.13.3 (2023-02-05)
+* Updated `noble` again. This should fix the automatic rebuild after Node.js upgrades and the previous performance issues.
+
 ## 0.13.2 (2023-01-02)
 * Downgraded the `noble` dependency again because of performance issues
 
