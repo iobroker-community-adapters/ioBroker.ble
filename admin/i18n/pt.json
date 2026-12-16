@@ -29,5 +29,7 @@
 	"Allow creation of devices without advertised data": "Criar dispositivos sem dados anunciados",
 	"Accept new devices": "Aceitar novos dispositivos",
 	"Records every new device that sends a monitored service. This will be automatically disabled after 5 minutes. To add single devices, use the scan in the tab Devices.": "Regista cada novo dispositivo que envia um serviço monitorizado. É desativado automaticamente após 5 minutos. Para adicionar dispositivos individuais, use a procura no separador Dispositivos.",
-	"Devices": "Dispositivos"
+	"Devices": "Dispositivos",
+	"None, only advertisements from apps and other adapters": "Nenhuma, apenas anúncios de aplicativos e outros adaptadores",
+	"This instance does not scan itself. It receives the advertisements that apps and other adapters deliver to it, e.g. the ioBroker.visu app for Android with \"Forward Bluetooth to ioBroker.ble\" switched on. Every other source accepts them as well.": "Esta instância não faz a varredura sozinha. Ela recebe os anúncios que aplicativos e outros adaptadores lhe entregam, p. ex. o aplicativo ioBroker.visu para Android com \"Encaminhar Bluetooth para ioBroker.ble\" ativado. Todas as outras fontes também os aceitam."
 }

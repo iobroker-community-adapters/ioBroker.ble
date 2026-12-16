@@ -26,6 +26,7 @@ First select the **Bluetooth source**, where the BLE advertisements come from:
 * **Bluetooth adapter of this host**: the adapter scans itself. Select the **Bluetooth adapter** (dongle) in the list: it shows the name, the MAC address and the bus (USB/UART) of each adapter, and marks an adapter that another instance uses already (⚠, needs js-controller 8). The adapter is stored by its MAC address, which - unlike the number `hciX` - does not change after a reboot. The adapter reports the used Bluetooth adapter to js-controller 8, which warns when it is used twice.
 * **Shared with other adapters (ble-gateway)**: only one program can scan with a Bluetooth adapter at a time. If other adapters need Bluetooth too (e.g. victron-ble, mopeka), install the [ble-gateway](https://github.com/ioBroker/ioBroker.ble-gateway) adapter: it owns the Bluetooth adapter and shares the received advertisements with all subscribed adapters. Select its instance in **ble-gateway instance**.
 * **Scan server on another computer**: another computer scans with its own Bluetooth adapter and sends the advertisements over the network, see [Scanning on another computer](#scanning-on-another-computer).
+* **None, only advertisements from apps and other adapters**: the instance does not scan itself and records only what is delivered to it, see [Advertisements from apps and other adapters](#advertisements-from-apps-and-other-adapters).
 
 Settings of older versions keep working: the source is derived from them. A new instance uses a running ble-gateway instance of the same host, if there is one.
 
@@ -42,6 +43,27 @@ npm install @stoprocent/noble
 node blerp.js --listenPort 8734 --hciDevice 0
 ```
 Then select **Scan server on another computer** in the settings and enter its address as `host:port`, e.g. `192.168.1.20:8734`. The adapter sends the monitored services to the server and connects again when the connection is lost. Servers of older versions scan for the services of their command line (`-s fe95 ...`).
+
+### Advertisements from apps and other adapters
+Apps and other adapters can deliver the advertisements they received to the adapter - whatever Bluetooth source is selected, so a phone or a wall tablet can add the devices next to it to those the host receives. The [ioBroker.visu](https://play.google.com/store/apps/details?id=com.iobroker.visu) app for Android does it with **Forward Bluetooth to ioBroker.ble** (settings, tab Others), through the local web adapter and only while it is connected to the installation locally, never through the cloud.
+
+The message is `gateway:advertisements`, the same as that of ioBroker.ble2, so one sender serves both adapters:
+```js
+sendTo('ble.0', 'gateway:advertisements', {
+    gatewayId: 'kitchen-tablet', // 1 to 64 letters, digits, "_", "-" or "."
+    items: [
+        {
+            address: 'a4:c1:38:12:34:56',
+            rssi: -67,
+            addressType: 'public', // optional: "public" | "random"
+            connectable: false, // optional
+            data: 'AgEGExYaGFY0EjjBpOQIrBEaC1sBBQoLCUFUQ18xMjM0NTY=', // the raw advertisement, base64
+        },
+    ],
+});
+// answers { error: null, result: { accepted, rejected } }
+```
+`data` is the advertisement as it was received - its AD structures, optionally followed by those of the scan response - so the sender does not need to know what the plugins read from it. At most 500 items per message. A sender is identified by its instance and `gatewayId`, e.g. `web.0:kitchen-tablet` for the app, and named in the log when it starts and when it stops delivering. The monitored services select the devices as they do for every other source, and **Scan for devices** lists the delivered ones as well.
 
 ## Plugin system
 The adapter supports extension via plugins. Those define which advertised services should be listened to and how to translate the data. The plugin structure is defined in https://github.com/AlCalzone/ioBroker.ble/blob/master/src/plugins/plugin.ts and an example of a working plugin is defined here https://github.com/AlCalzone/ioBroker.ble/blob/master/src/plugins/_default.ts
@@ -67,6 +89,8 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
+- (GermanBluefox) Apps and other adapters can deliver BLE advertisements via `sendTo` (`gateway:advertisements`, the message of ble2), in addition to the Bluetooth source; the ioBroker.visu app for Android does it while it is connected locally
+- (GermanBluefox) New Bluetooth source "None": the instance records only advertisements that apps and other adapters deliver
 - (XHunter74) Added the plugin `qingping` for Qingping temperature and humidity sensors
 
 ### 1.0.0 (2026-12-11)

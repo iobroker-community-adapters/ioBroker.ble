@@ -13,7 +13,8 @@
 					"options": [
 						{ "value": "local", "label": "Bluetooth adapter of this host" },
 						{ "value": "gateway", "label": "Shared with other adapters (ble-gateway)" },
-						{ "value": "remote", "label": "Scan server on another computer" }
+						{ "value": "remote", "label": "Scan server on another computer" },
+						{ "value": "none", "label": "None, only advertisements from apps and other adapters" }
 					],
 					"defaultFunc": "data.gateway ? 'gateway' : (data.server ? 'remote' : 'local')",
 					"xs": 12,
@@ -27,7 +28,7 @@
 					"command": "listHciAdapters",
 					"jsonData": "{\"current\": \"${data.hciDevice}\"}",
 					"manual": true,
-					"hidden": "data.mode === 'gateway' || data.mode === 'remote'",
+					"hidden": "data.mode === 'gateway' || data.mode === 'remote' || data.mode === 'none'",
 					"label": "Bluetooth adapter",
 					"help": "The Bluetooth adapter (dongle) used for scanning. It is stored by its MAC address, which does not change after a reboot like the number hciX can. ⚠ marks an adapter another instance uses already.",
 					"xs": 12,
@@ -67,6 +68,13 @@
 					"md": 6,
 					"lg": 4,
 					"xl": 4
+				},
+				"_pushedHint": {
+					"type": "staticText",
+					"text": "This instance does not scan itself. It receives the advertisements that apps and other adapters deliver to it, e.g. the ioBroker.visu app for Android with \"Forward Bluetooth to ioBroker.ble\" switched on. Every other source accepts them as well.",
+					"hidden": "data.mode !== 'none'",
+					"newLine": true,
+					"xs": 12
 				},
 				"_recordingHeader": {
 					"type": "header",

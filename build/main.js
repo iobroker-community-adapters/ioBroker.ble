@@ -27,6 +27,7 @@ var import_node_net = require("node:net");
 var path = __toESM(require("node:path"));
 var import_ble_gateway_client = require("./lib/ble-gateway-client");
 var import_device_management = require("./lib/device-management");
+var import_gateway_advertisements = require("./lib/gateway-advertisements");
 var import_global = require("./lib/global");
 var import_hci_adapters = require("./lib/hci-adapters");
 var import_i18n = require("./lib/i18n");
@@ -62,6 +63,7 @@ let scanProcess;
 let socket;
 let gatewayClient;
 let nearby;
+const pushedGateways = new import_gateway_advertisements.PushedGateways();
 const adapter = utils.adapter({
   name: "ble",
   // is called when databases are connected and adapter received configuration.
@@ -91,6 +93,7 @@ const adapter = utils.adapter({
     adapter.subscribeObjects("*");
     await adapter.setStateAsync("options.allowNewDevices", false, true);
     new import_device_management.BleDeviceManagement(adapter, { isUnloading: () => unloading, scanBlocker, scanNearby, addDevices });
+    adapter.setInterval(sweepPushedGateways, 6e4);
     if (!process.env.TESTING) {
       const changes = {
         ...(0, import_plugin_settings.migratePluginSettings)(adapter.config.pluginList, adapter.config.plugins)
@@ -106,6 +109,12 @@ const adapter = utils.adapter({
           break;
         case "remote":
           connectToBLEServer();
+          break;
+        case "none":
+          adapter.log.info(
+            `No Bluetooth source of its own: receiving only what other adapters and apps deliver (${import_gateway_advertisements.GATEWAY_ADVERTISEMENTS})`
+          );
+          setConnected(false);
           break;
         default:
           await startLocalScan();
@@ -167,6 +176,9 @@ const adapter = utils.adapter({
       case "listHciAdapters":
         void sendControllerList(obj);
         return;
+      case import_gateway_advertisements.GATEWAY_ADVERTISEMENTS:
+        receivePushedAdvertisements(obj);
+        return;
       default:
         if (obj.callback) {
           adapter.sendTo(obj.from, obj.command, { error: "Unknown command!" }, obj.callback);
@@ -190,6 +202,9 @@ function configuredServices() {
 async function determineMode(changes) {
   var _a, _b, _c, _d;
   const configured = adapter.config.mode;
+  if (configured === "none") {
+    return "none";
+  }
   if (configured === "local" || configured === "gateway" || configured === "remote") {
     if (configured === "gateway" && !((_a = adapter.config.gateway) == null ? void 0 : _a.trim())) {
       adapter.log.error("No ble-gateway instance is selected in the settings, using the local Bluetooth adapter");
@@ -368,6 +383,41 @@ function connectToBLEServer() {
   adapter.log.info(`connecting to BLE server ${host}:${port}...`);
   current.connect({ host, port: +port });
 }
+function receivePushedAdvertisements(obj) {
+  const reply = (response) => {
+    if (obj.callback) {
+      adapter.sendTo(obj.from, obj.command, response, obj.callback);
+    }
+  };
+  const sender = (obj.from || "").replace(/^system\.adapter\./, "");
+  const parsed = (0, import_gateway_advertisements.parseGatewayAdvertisements)(sender, obj.message);
+  if ("error" in parsed) {
+    adapter.log.debug(`Invalid ${import_gateway_advertisements.GATEWAY_ADVERTISEMENTS} from ${sender}: ${parsed.error.message}`);
+    reply(parsed);
+    return;
+  }
+  if (pushedGateways.seen(parsed.gatewayId)) {
+    adapter.log.info(`Receiving advertisements from ${parsed.gatewayId}`);
+    if (mode === "none") {
+      setConnected(true);
+    }
+  }
+  for (const peripheral of parsed.peripherals) {
+    collectNearby(peripheral);
+    if ((0, import_nearby.matchesServices)(peripheral, services)) {
+      void onDiscover(peripheral);
+    }
+  }
+  reply({ error: null, result: { accepted: parsed.peripherals.length, rejected: parsed.rejected } });
+}
+function sweepPushedGateways() {
+  for (const gatewayId of pushedGateways.sweep()) {
+    adapter.log.info(`No advertisements from ${gatewayId} for 5 minutes`);
+  }
+  if (mode === "none" && connected !== pushedGateways.active()) {
+    setConnected(pushedGateways.active());
+  }
+}
 function startGatewaySubscription(gateway) {
   adapter.log.info(`receiving BLE advertisements through ${gateway}...`);
   gatewayClient = new import_ble_gateway_client.BleGatewayClient(adapter, gateway, (isConnected) => {
@@ -474,7 +524,7 @@ function scanBlocker() {
   if (nearby) {
     return "busy";
   }
-  return connected ? null : "notReady";
+  return connected || pushedGateways.active() ? null : "notReady";
 }
 function specificPluginFor(peripheral) {
   for (const plugin of [...enabledPlugins, ...import_plugins.default]) {
@@ -508,6 +558,8 @@ function setScanAll(on) {
       } else {
         void (gatewayClient == null ? void 0 : gatewayClient.unsubscribe("ble-scan").catch(() => void 0));
       }
+      break;
+    case "none":
       break;
   }
 }
