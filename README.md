@@ -78,6 +78,7 @@ If you have any device transmitting specially encoded information via advertisem
 * `"mi-flora"`: Original plugin for the flower care plant sensor, now aliased to `"xiaomi"`
 * `"ruuvi-tag"`: [Ruuvi Tag](https://tag.ruuvi.com/) multisensor with firmware versions v1 and v2. **Untested, please give feedback!** 
 * `"switchbot"`: SwitchBot Meter-family temperature, humidity, and battery advertisements (`fd3d` or `0d00`).
+* `"mi-scale"`: Xiaomi Mi Scale V1 and V2 (service data `181d` and `181b`): weight and whether the value is stabilized.
 * `"bthome"`: Sensors using the [BTHome](https://bthome.io) protocol. For now this is limited to the `v2` revision of the protocol and does not support encrypted packets.
 * `"qingping"`: Qingping temperature and humidity sensors that broadcast their values as service data with the UUID `fdcd` (temperature, humidity, battery).
 
@@ -101,6 +102,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 -->
 ### __WORK IN PROGRESS__
 - (SimonFischer04) Added the plugin `switchbot` for SwitchBot Meter thermometers (temperature, humidity, battery) (#694)
+- (SimonFischer04) Added the plugin `mi-scale` for the Xiaomi Mi Scale V1 and V2 (#148, #398)
 - (SimonFischer04) Documented how to set up the Xiaomi LYWSD03MMC with the ATC_MiThermometer firmware and BTHome v2
 
 ### 1.1.0 (2026-12-16)

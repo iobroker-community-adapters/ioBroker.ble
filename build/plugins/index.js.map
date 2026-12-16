@@ -1,7 +1,7 @@
 {
   "version": 3,
   "sources": ["../../src/plugins/index.ts"],
-  "sourcesContent": ["import _default from './_default';\nimport bthome from './bthome';\nimport miFlora from './mi-flora';\nimport type { Plugin } from './plugin';\nimport qingping from './qingping';\nimport ruuviTag from './ruuvi-tag';\nimport switchbot from './switchbot';\nimport xiaomi from './xiaomi';\n\nexport default [xiaomi, miFlora, ruuviTag, switchbot, bthome, qingping, _default] as Plugin[];\n"],
-  "mappings": ";;;;;;;;;;;;;;;;;;;;;;;;;;;;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA,qBAAqB;AACrB,oBAAmB;AACnB,sBAAoB;AAEpB,sBAAqB;AACrB,uBAAqB;AACrB,uBAAsB;AACtB,oBAAmB;AAEnB,IAAO,kBAAQ,CAAC,cAAAA,SAAQ,gBAAAC,SAAS,iBAAAC,SAAU,iBAAAC,SAAW,cAAAC,SAAQ,gBAAAC,SAAU,eAAAC,OAAQ;",
-  "names": ["xiaomi", "miFlora", "ruuviTag", "switchbot", "bthome", "qingping", "_default"]
+  "sourcesContent": ["import _default from './_default';\nimport bthome from './bthome';\nimport miFlora from './mi-flora';\nimport type { Plugin } from './plugin';\nimport qingping from './qingping';\nimport ruuviTag from './ruuvi-tag';\nimport miScale from './mi-scale';\nimport switchbot from './switchbot';\nimport xiaomi from './xiaomi';\n\nexport default [xiaomi, miFlora, ruuviTag, miScale, switchbot, bthome, qingping, _default] as Plugin[];\n"],
+  "mappings": ";;;;;;;;;;;;;;;;;;;;;;;;;;;;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA,qBAAqB;AACrB,oBAAmB;AACnB,sBAAoB;AAEpB,sBAAqB;AACrB,uBAAqB;AACrB,sBAAoB;AACpB,uBAAsB;AACtB,oBAAmB;AAEnB,IAAO,kBAAQ,CAAC,cAAAA,SAAQ,gBAAAC,SAAS,iBAAAC,SAAU,gBAAAC,SAAS,iBAAAC,SAAW,cAAAC,SAAQ,gBAAAC,SAAU,eAAAC,OAAQ;",
+  "names": ["xiaomi", "miFlora", "ruuviTag", "miScale", "switchbot", "bthome", "qingping", "_default"]
 }

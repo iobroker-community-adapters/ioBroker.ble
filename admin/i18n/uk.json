@@ -20,6 +20,7 @@
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "Датчики RuuviTag: температура, вологість, тиск, рух",
 	"Qingping temperature and humidity sensors (service data fdcd)": "Датчики температури та вологості Qingping (дані сервісу fdcd)",
 	"SwitchBot Meter thermometers: temperature, humidity, battery": "Термометри SwitchBot Meter: температура, вологість, батарея",
+	"Xiaomi Mi Scale V1 and V2: weight": "Xiaomi Mi Scale V1 та V2: вага",
 	"Xiaomi MiBeacon sensors, e.g. Flower Care (Mi Flora), Mijia thermometer": "Датчики Xiaomi MiBeacon, наприклад Flower Care (Mi Flora), термометр Mijia",
 	"Further plugins": "Інші плагіни",
 	"Names of plugins that are not in the list, comma separated": "Назви плагінів, яких немає у списку, через кому",

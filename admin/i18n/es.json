@@ -20,6 +20,7 @@
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "Sensores RuuviTag: temperatura, humedad, presión, movimiento",
 	"Qingping temperature and humidity sensors (service data fdcd)": "Sensores de temperatura y humedad Qingping (datos de servicio fdcd)",
 	"SwitchBot Meter thermometers: temperature, humidity, battery": "Termómetros SwitchBot Meter: temperatura, humedad, batería",
+	"Xiaomi Mi Scale V1 and V2: weight": "Xiaomi Mi Scale V1 y V2: peso",
 	"Xiaomi MiBeacon sensors, e.g. Flower Care (Mi Flora), Mijia thermometer": "Sensores Xiaomi MiBeacon, p. ej. Flower Care (Mi Flora), termómetro Mijia",
 	"Further plugins": "Otros plugins",
 	"Names of plugins that are not in the list, comma separated": "Nombres de plugins que no están en la lista, separados por comas",
