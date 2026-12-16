@@ -19,6 +19,7 @@
 	"BTHome v2, e.g. Shelly BLU, thermometers with ATC/pvvx firmware": "BTHome v2，例如 Shelly BLU、刷了 ATC/pvvx 固件的温度计",
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "RuuviTag 传感器：温度、湿度、气压、运动",
 	"Qingping temperature and humidity sensors (service data fdcd)": "青萍温湿度传感器（服务数据 fdcd）",
+	"SwitchBot Meter thermometers: temperature, humidity, battery": "SwitchBot Meter 温度计：温度、湿度、电池",
 	"Xiaomi Mi Scale V1 and V2: weight": "小米体重秤 V1 和 V2：体重",
 	"Xiaomi MiBeacon sensors, e.g. Flower Care (Mi Flora), Mijia thermometer": "小米 MiBeacon 传感器，例如花花草草（Mi Flora）、米家温度计",
 	"Further plugins": "其他插件",

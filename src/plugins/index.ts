@@ -5,6 +5,7 @@ import type { Plugin } from './plugin';
 import qingping from './qingping';
 import ruuviTag from './ruuvi-tag';
 import miScale from './mi-scale';
+import switchbot from './switchbot';
 import xiaomi from './xiaomi';
 
-export default [xiaomi, miFlora, ruuviTag, miScale, bthome, qingping, _default] as Plugin[];
+export default [xiaomi, miFlora, ruuviTag, miScale, switchbot, bthome, qingping, _default] as Plugin[];
