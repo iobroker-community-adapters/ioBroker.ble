@@ -78,6 +78,7 @@ If you have any device transmitting specially encoded information via advertisem
 * `"mi-flora"`: Original plugin for the flower care plant sensor, now aliased to `"xiaomi"`
 * `"ruuvi-tag"`: [Ruuvi Tag](https://tag.ruuvi.com/) multisensor with firmware versions v1 and v2. **Untested, please give feedback!** 
 * `"bthome"`: Sensors using the [BTHome](https://bthome.io) protocol. For now this is limited to the `v2` revision of the protocol and does not support encrypted packets.
+* `"qingping"`: Qingping temperature and humidity sensors that broadcast their values as service data with the UUID `fdcd` (temperature, humidity, battery).
 
 ## Credits
 This adapter would not have been possible without the great work of @AlCalzone (https://github.com/alcalzone), who created the previous releases of this adapter.
@@ -90,6 +91,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 ### __WORK IN PROGRESS__
 - (GermanBluefox) Apps and other adapters can deliver BLE advertisements via `sendTo` (`gateway:advertisements`, the message of ble2), in addition to the Bluetooth source; the ioBroker.visu app for Android does it while it is connected locally
 - (GermanBluefox) New Bluetooth source "None": the instance records only advertisements that apps and other adapters deliver
+- (XHunter74) Added the plugin `qingping` for Qingping temperature and humidity sensors
 
 ### 1.0.0 (2026-12-11)
 - (copilot) Adapter requires js-controller >= 7.2.5 now

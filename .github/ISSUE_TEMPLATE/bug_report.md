@@ -3,7 +3,7 @@ name: Bug report
 about: Something is not working as it should
 title: ''
 labels: ''
-assignees: AlCalzone
+assignees: ''
 ---
 
 **Describe the bug**  

@@ -18,6 +18,7 @@
 	"Decode the data of the devices. Devices without a plugin get their raw data only.": "Decoderen de gegevens van de apparaten. Apparaten zonder plug-in krijgen alleen hun ruwe gegevens.",
 	"BTHome v2, e.g. Shelly BLU, thermometers with ATC/pvvx firmware": "BTHome v2, bijv. Shelly BLU, thermometers met ATC/pvvx-firmware",
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "RuuviTag-sensoren: temperatuur, vochtigheid, luchtdruk, beweging",
+	"Qingping temperature and humidity sensors (service data fdcd)": "Qingping temperatuur- en vochtigheidssensoren (servicegegevens fdcd)",
 	"Xiaomi MiBeacon sensors, e.g. Flower Care (Mi Flora), Mijia thermometer": "Xiaomi MiBeacon-sensoren, bijv. Flower Care (Mi Flora), Mijia-thermometer",
 	"Further plugins": "Andere plug-ins",
 	"Names of plugins that are not in the list, comma separated": "Namen van plug-ins die niet in de lijst staan, gescheiden door komma's",
