@@ -52,6 +52,8 @@ var XiaomiEventIDs_Internal = /* @__PURE__ */ ((XiaomiEventIDs_Internal2) => {
   XiaomiEventIDs_Internal2[XiaomiEventIDs_Internal2["Fertility"] = 4105] = "Fertility";
   XiaomiEventIDs_Internal2[XiaomiEventIDs_Internal2["Battery"] = 4106] = "Battery";
   XiaomiEventIDs_Internal2[XiaomiEventIDs_Internal2["TemperatureAndHumidity"] = 4109] = "TemperatureAndHumidity";
+  XiaomiEventIDs_Internal2[XiaomiEventIDs_Internal2["Switch"] = 4114] = "Switch";
+  XiaomiEventIDs_Internal2[XiaomiEventIDs_Internal2["Consumable"] = 4115] = "Consumable";
   return XiaomiEventIDs_Internal2;
 })(XiaomiEventIDs_Internal || {});
 const valueTransforms = {
@@ -75,7 +77,9 @@ const valueTransforms = {
     // the data is read in little-endian (reverse) order, so val = 0xTTSS
     kettleStatus: val & 255,
     temperature: val >>> 8
-  })
+  }),
+  Switch: (val) => ({ switch: val !== 0 }),
+  Consumable: (val) => ({ consumable: val })
 };
 class XiaomiAdvertisement {
   constructor(data) {

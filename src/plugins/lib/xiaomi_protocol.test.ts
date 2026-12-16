@@ -217,5 +217,22 @@ describe('xiaomi protocol => ', () => {
                 humidity: 56.6,
             });
         });
+
+        // Mosquito repellent: frame control 0x2050 (MAC address and event), product 0x040a, counter, MAC
+        const MOSQUITO_HEADER = '50200a0410' + 'f6e5d4c3b2a1';
+
+        it('Mosquito repellent: switched on and off (0x1012)', () => {
+            const on = new XiaomiAdvertisement(Buffer.from(`${MOSQUITO_HEADER}12100101`, 'hex'));
+            assertMacAddress(on.macAddress!, 'a1b2c3d4e5f6');
+            on.event!.should.deep.equal({ switch: true });
+
+            const off = new XiaomiAdvertisement(Buffer.from(`${MOSQUITO_HEADER}12100100`, 'hex'));
+            off.event!.should.deep.equal({ switch: false });
+        });
+
+        it('Mosquito repellent: consumable (0x1013)', () => {
+            const parsed = new XiaomiAdvertisement(Buffer.from(`${MOSQUITO_HEADER}1310014b`, 'hex'));
+            parsed.event!.should.deep.equal({ consumable: 75 });
+        });
     });
 });

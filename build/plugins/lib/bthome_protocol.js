@@ -31,12 +31,21 @@ const multilevelSensorsArray = [
     unit: "m/s\xB2"
   },
   {
+    id: 99,
+    label: "acceleration (signed)",
+    signed: true,
+    size: 4,
+    factor: 1e-6,
+    unit: "m/s\xB2"
+  },
+  {
     id: 1,
     label: "battery",
     signed: false,
     size: 1,
     unit: "%"
   },
+  { id: 96, label: "channel", signed: false, size: 1 },
   {
     id: 18,
     label: "co2",
@@ -44,13 +53,31 @@ const multilevelSensorsArray = [
     size: 2,
     unit: "ppm"
   },
+  {
+    id: 86,
+    label: "conductivity",
+    signed: false,
+    size: 2,
+    unit: "\xB5S/cm"
+  },
   { id: 9, label: "count", signed: false, size: 1 },
   { id: 61, label: "count", signed: false, size: 2 },
   { id: 62, label: "count", signed: false, size: 4 },
+  { id: 89, label: "count", signed: true, size: 1 },
+  { id: 90, label: "count", signed: true, size: 2 },
+  { id: 91, label: "count", signed: true, size: 4 },
   {
     id: 67,
     label: "current",
     signed: false,
+    size: 2,
+    factor: 1e-3,
+    unit: "A"
+  },
+  {
+    id: 93,
+    label: "current",
+    signed: true,
     size: 2,
     factor: 1e-3,
     unit: "A"
@@ -62,6 +89,14 @@ const multilevelSensorsArray = [
     size: 2,
     factor: 0.01,
     unit: "\xB0C"
+  },
+  {
+    id: 94,
+    label: "direction",
+    signed: false,
+    size: 2,
+    factor: 0.01,
+    unit: "\xB0"
   },
   {
     id: 64,
@@ -101,6 +136,14 @@ const multilevelSensorsArray = [
     size: 3,
     factor: 1e-3,
     unit: "kWh"
+  },
+  {
+    id: 102,
+    label: "frequency",
+    signed: false,
+    size: 2,
+    factor: 0.01,
+    unit: "Hz"
   },
   {
     id: 75,
@@ -148,6 +191,13 @@ const multilevelSensorsArray = [
     size: 3,
     factor: 0.01,
     unit: "lux"
+  },
+  {
+    id: 100,
+    label: "light level",
+    signed: false,
+    size: 1,
+    states: { 0: "dark", 1: "twilight", 2: "bright" }
   },
   {
     id: 6,
@@ -203,12 +253,35 @@ const multilevelSensorsArray = [
     unit: "W"
   },
   {
+    id: 92,
+    label: "power",
+    signed: true,
+    size: 4,
+    factor: 0.01,
+    unit: "W"
+  },
+  {
+    id: 95,
+    label: "precipitation",
+    signed: false,
+    size: 2,
+    factor: 0.1,
+    unit: "mm"
+  },
+  {
     id: 4,
     label: "pressure",
     signed: false,
     size: 3,
     factor: 0.01,
     unit: "hPa"
+  },
+  {
+    id: 103,
+    label: "progress",
+    signed: false,
+    size: 1,
+    unit: "%"
   },
   {
     id: 63,
@@ -219,12 +292,43 @@ const multilevelSensorsArray = [
     unit: "\xB0"
   },
   {
+    id: 97,
+    label: "rotational speed",
+    signed: false,
+    size: 2,
+    unit: "rpm"
+  },
+  { id: 101, label: "settings revision", signed: false, size: 1 },
+  {
     id: 68,
     label: "speed",
     signed: false,
     size: 2,
     factor: 0.01,
     unit: "m/s"
+  },
+  {
+    id: 98,
+    label: "speed (signed)",
+    signed: true,
+    size: 4,
+    factor: 1e-6,
+    unit: "m/s"
+  },
+  {
+    id: 87,
+    label: "temperature",
+    signed: true,
+    size: 1,
+    unit: "\xB0C"
+  },
+  {
+    id: 88,
+    label: "temperature",
+    signed: true,
+    size: 1,
+    factor: 0.35,
+    unit: "\xB0C"
   },
   {
     id: 69,
@@ -289,8 +393,16 @@ const multilevelSensorsArray = [
     unit: "mL"
   },
   {
+    id: 85,
+    label: "volume storage",
+    signed: false,
+    size: 4,
+    factor: 1e-3,
+    unit: "L"
+  },
+  {
     id: 73,
-    label: "volume Flow Rate",
+    label: "volume flow rate",
     signed: false,
     size: 2,
     factor: 1e-3,
@@ -315,6 +427,29 @@ const multilevelSensorsArray = [
 const multilevelSensorDefinitions = new Map(
   multilevelSensorsArray.map((def) => [def.id, def])
 );
+function applyFactor(raw, factor) {
+  var _a, _b;
+  const decimals = (_b = (_a = String(factor).split(".")[1]) == null ? void 0 : _a.length) != null ? _b : 0;
+  return Number((raw * factor).toFixed(decimals));
+}
+const deviceInformationSizes = /* @__PURE__ */ new Map([
+  [240, 2],
+  // device type id
+  [241, 4],
+  // firmware version (4 parts)
+  [242, 3]
+  // firmware version (3 parts)
+]);
+const buttonEvents = /* @__PURE__ */ new Map([
+  [1, "press"],
+  [2, "double_press"],
+  [3, "triple_press"],
+  [4, "long_press"],
+  [5, "long_double_press"],
+  [6, "long_triple_press"],
+  [128, "hold_press"],
+  [129, "hold_release"]
+]);
 const binarySensorsArray = [
   { id: 21, label: "battery", states: { false: "Normal", true: "Low" } },
   {
@@ -420,7 +555,7 @@ class BTHomeAdvertisement {
         const def = multilevelSensorDefinitions.get(objectId);
         let value = def.signed ? data.readIntLE(1, def.size) : data.readUIntLE(1, def.size);
         if (def.factor) {
-          value *= def.factor;
+          value = applyFactor(value, def.factor);
         }
         const sensorData = {
           label: def.label,
@@ -428,6 +563,9 @@ class BTHomeAdvertisement {
         };
         if (def.unit) {
           sensorData.unit = def.unit;
+        }
+        if (def.states) {
+          sensorData.states = def.states;
         }
         multilevelSensors.push(sensorData);
         data = data.slice(1 + def.size);
@@ -445,15 +583,9 @@ class BTHomeAdvertisement {
         const event = {
           type: "button"
         };
-        if (eventId !== 0) {
-          event.event = [
-            "press",
-            "double_press",
-            "triple_press",
-            "long_press",
-            "long_double_press",
-            "long_triple_press"
-          ][eventId - 1];
+        const name = buttonEvents.get(eventId);
+        if (name) {
+          event.event = name;
         }
         events.push(event);
         data = data.slice(2);
@@ -494,8 +626,11 @@ class BTHomeAdvertisement {
           value
         });
         data = data.slice(2 + length);
+      } else if (deviceInformationSizes.has(objectId)) {
+        data = data.slice(1 + deviceInformationSizes.get(objectId));
       } else {
-        throw new Error(`Unsupported BTHome object ID ${objectId.toString(16)}`);
+        this.unsupportedObjectId = objectId;
+        break;
       }
     }
     this.multilevelSensors = multilevelSensors;
@@ -507,6 +642,8 @@ class BTHomeAdvertisement {
   encrypted;
   triggerBased;
   packetId;
+  /** The first object ID this parser does not know; it stopped reading there */
+  unsupportedObjectId;
   multilevelSensors;
   binarySensors;
   specialSensors;

@@ -21,13 +21,28 @@ function parseAdvertisement(data: Buffer): BTHomeAdvertisement | undefined {
     let advertisement: BTHomeAdvertisement;
     try {
         advertisement = new BTHomeAdvertisement(data);
-    } catch {
-        _.adapter.log.debug(`bthome >> failed to parse data`);
+    } catch (e) {
+        _.adapter.log.debug(`bthome >> failed to parse data: ${(e as Error).message}`);
         return;
+    }
+    if (advertisement.unsupportedObjectId != undefined) {
+        _.adapter.log.debug(
+            `bthome >> unsupported object ID 0x${advertisement.unsupportedObjectId.toString(16)}, the objects after it are skipped`,
+        );
     }
 
     // succesful - return it
     return advertisement;
+}
+
+/**
+ * The ID of the state of a label, e.g. "distance_mm" for "distance (mm)".
+ * Objects and values must use the same ID, so it may contain no spaces or brackets.
+ *
+ * @param label the label of the sensor or event
+ */
+function toStateId(label: string): string {
+    return label.toLowerCase().replace(/[()]/g, '').trim().replace(/\s+/g, '_');
 }
 
 const plugin: Plugin<BTHomeContext> = {
@@ -85,7 +100,7 @@ const plugin: Plugin<BTHomeContext> = {
         const duplicates = new Map<string, number>();
 
         for (const ms of context.multilevelSensors) {
-            const id = ms.label.toLowerCase();
+            const id = toStateId(ms.label);
             const count = duplicates.get(id) ?? 0;
             duplicates.set(id, count + 1);
             const stateId = id + (count > 0 ? `_${count + 1}` : '');
@@ -100,6 +115,7 @@ const plugin: Plugin<BTHomeContext> = {
                     type: 'number',
                     role: 'value',
                     unit: ms.unit,
+                    ...(ms.states ? { states: ms.states } : {}),
                 },
                 native: undefined,
             };
@@ -107,7 +123,7 @@ const plugin: Plugin<BTHomeContext> = {
         }
 
         for (const bs of context.binarySensors) {
-            const id = bs.label.toLowerCase();
+            const id = toStateId(bs.label);
             const count = duplicates.get(id) ?? 0;
             duplicates.set(id, count + 1);
             const stateId = id + (count > 0 ? `_${count + 1}` : '');
@@ -129,7 +145,7 @@ const plugin: Plugin<BTHomeContext> = {
         }
 
         for (const ss of context.specialSensors) {
-            const id = ss.type.toLowerCase();
+            const id = toStateId(ss.type);
             const count = duplicates.get(id) ?? 0;
             duplicates.set(id, count + 1);
             const stateId = id + (count > 0 ? `_${count + 1}` : '');
@@ -165,7 +181,7 @@ const plugin: Plugin<BTHomeContext> = {
         }
 
         for (const evt of context.events) {
-            const id = evt.type.toLowerCase();
+            const id = toStateId(evt.type);
             const count = duplicates.get(id) ?? 0;
             duplicates.set(id, count + 1);
             const stateId = id + (count > 0 ? `_${count + 1}` : '');
@@ -224,7 +240,7 @@ const plugin: Plugin<BTHomeContext> = {
         const ret: Record<string, any> = {};
 
         for (const ms of context.multilevelSensors) {
-            const id = ms.label.toLowerCase();
+            const id = toStateId(ms.label);
             const count = duplicates.get(id) ?? 0;
             duplicates.set(id, count + 1);
 
@@ -233,7 +249,7 @@ const plugin: Plugin<BTHomeContext> = {
         }
 
         for (const bs of context.binarySensors) {
-            const id = bs.label.toLowerCase();
+            const id = toStateId(bs.label);
             const count = duplicates.get(id) ?? 0;
             duplicates.set(id, count + 1);
 
@@ -242,7 +258,7 @@ const plugin: Plugin<BTHomeContext> = {
         }
 
         for (const ss of context.specialSensors) {
-            const id = ss.type.toLowerCase();
+            const id = toStateId(ss.type);
             const count = duplicates.get(id) ?? 0;
             duplicates.set(id, count + 1);
 
@@ -257,7 +273,7 @@ const plugin: Plugin<BTHomeContext> = {
         }
 
         for (const evt of context.events) {
-            const id = evt.type.toLowerCase();
+            const id = toStateId(evt.type);
             const count = duplicates.get(id) ?? 0;
             duplicates.set(id, count + 1);
             const stateId = id + (count > 0 ? `_${count + 1}` : '');

@@ -6,11 +6,19 @@ function parseAdvertisement(data) {
   let advertisement;
   try {
     advertisement = new import_bthome_protocol.BTHomeAdvertisement(data);
-  } catch {
-    import_global.Global.adapter.log.debug(`bthome >> failed to parse data`);
+  } catch (e) {
+    import_global.Global.adapter.log.debug(`bthome >> failed to parse data: ${e.message}`);
     return;
   }
+  if (advertisement.unsupportedObjectId != void 0) {
+    import_global.Global.adapter.log.debug(
+      `bthome >> unsupported object ID 0x${advertisement.unsupportedObjectId.toString(16)}, the objects after it are skipped`
+    );
+  }
   return advertisement;
+}
+function toStateId(label) {
+  return label.toLowerCase().replace(/[()]/g, "").trim().replace(/\s+/g, "_");
 }
 const plugin = {
   name: "BTHome",
@@ -56,7 +64,7 @@ const plugin = {
     };
     const duplicates = /* @__PURE__ */ new Map();
     for (const ms of context.multilevelSensors) {
-      const id = ms.label.toLowerCase();
+      const id = toStateId(ms.label);
       const count = (_a = duplicates.get(id)) != null ? _a : 0;
       duplicates.set(id, count + 1);
       const stateId = id + (count > 0 ? `_${count + 1}` : "");
@@ -69,14 +77,15 @@ const plugin = {
           write: false,
           type: "number",
           role: "value",
-          unit: ms.unit
+          unit: ms.unit,
+          ...ms.states ? { states: ms.states } : {}
         },
         native: void 0
       };
       stateObjects.push(stateObject);
     }
     for (const bs of context.binarySensors) {
-      const id = bs.label.toLowerCase();
+      const id = toStateId(bs.label);
       const count = (_b = duplicates.get(id)) != null ? _b : 0;
       duplicates.set(id, count + 1);
       const stateId = id + (count > 0 ? `_${count + 1}` : "");
@@ -96,7 +105,7 @@ const plugin = {
       stateObjects.push(stateObject);
     }
     for (const ss of context.specialSensors) {
-      const id = ss.type.toLowerCase();
+      const id = toStateId(ss.type);
       const count = (_c = duplicates.get(id)) != null ? _c : 0;
       duplicates.set(id, count + 1);
       const stateId = id + (count > 0 ? `_${count + 1}` : "");
@@ -130,7 +139,7 @@ const plugin = {
       }
     }
     for (const evt of context.events) {
-      const id = evt.type.toLowerCase();
+      const id = toStateId(evt.type);
       const count = (_d = duplicates.get(id)) != null ? _d : 0;
       duplicates.set(id, count + 1);
       const stateId = id + (count > 0 ? `_${count + 1}` : "");
@@ -185,21 +194,21 @@ const plugin = {
     const duplicates = /* @__PURE__ */ new Map();
     const ret = {};
     for (const ms of context.multilevelSensors) {
-      const id = ms.label.toLowerCase();
+      const id = toStateId(ms.label);
       const count = (_a = duplicates.get(id)) != null ? _a : 0;
       duplicates.set(id, count + 1);
       const stateId = id + (count > 0 ? `_${count + 1}` : "");
       ret[stateId] = ms.value;
     }
     for (const bs of context.binarySensors) {
-      const id = bs.label.toLowerCase();
+      const id = toStateId(bs.label);
       const count = (_b = duplicates.get(id)) != null ? _b : 0;
       duplicates.set(id, count + 1);
       const stateId = id + (count > 0 ? `_${count + 1}` : "");
       ret[stateId] = bs.value;
     }
     for (const ss of context.specialSensors) {
-      const id = ss.type.toLowerCase();
+      const id = toStateId(ss.type);
       const count = (_c = duplicates.get(id)) != null ? _c : 0;
       duplicates.set(id, count + 1);
       const stateId = id + (count > 0 ? `_${count + 1}` : "");
@@ -212,7 +221,7 @@ const plugin = {
       }
     }
     for (const evt of context.events) {
-      const id = evt.type.toLowerCase();
+      const id = toStateId(evt.type);
       const count = (_d = duplicates.get(id)) != null ? _d : 0;
       duplicates.set(id, count + 1);
       const stateId = id + (count > 0 ? `_${count + 1}` : "");
