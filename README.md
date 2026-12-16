@@ -20,6 +20,9 @@ sudo setcap cap_net_raw+eip $(eval readlink -f `which node`)
 ```
 which requires `libcap2-bin` to be installed.
 
+### Building from source
+The compiled `build/` directory is not tracked in Git. Build the adapter from a source checkout with `npm ci` followed by `npm run build`. Published npm packages include the compiled files; installing directly from GitHub is disabled with `common.nogit`.
+
 ## Configuration
 First select the **Bluetooth source**, where the BLE advertisements come from:
 
@@ -103,6 +106,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 -->
 ### __WORK IN PROGRESS__
 - (SimonFischer04) Xiaomi: advertisements with optional I/O capabilities (e.g. the LYWSD02) are decoded correctly, truncated advertisements no longer produce partial values (#365)
+- (SimonFischer04) The compiled `build/` directory is no longer tracked in Git (`common.nogit` is set); build from source with `npm ci` and `npm run build`
 - (SimonFischer04) Added the plugin `eddystone` for Eddystone beacons (UID, URL, TLM and EID frames) (#655)
 - (SimonFischer04) Added the plugin `switchbot` for SwitchBot Meter thermometers (temperature, humidity, battery) (#694)
 - (SimonFischer04) Added the plugin `mi-scale` for the Xiaomi Mi Scale V1 and V2 (#148, #398)

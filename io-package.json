@@ -134,6 +134,7 @@
     "declareUsedResources": true,
     "icon": "ble.png",
     "enabled": true,
+    "nogit": true,
     "extIcon": "https://raw.githubusercontent.com/iobroker-community-adapters/ioBroker.ble/master/admin/ble.png",
     "keywords": [
       "bluetooth",
