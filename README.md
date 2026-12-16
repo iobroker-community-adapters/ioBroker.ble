@@ -80,6 +80,16 @@ If you have any device transmitting specially encoded information via advertisem
 * `"bthome"`: Sensors using the [BTHome](https://bthome.io) protocol. For now this is limited to the `v2` revision of the protocol and does not support encrypted packets.
 * `"qingping"`: Qingping temperature and humidity sensors that broadcast their values as service data with the UUID `fdcd` (temperature, humidity, battery).
 
+#### Xiaomi LYWSD03MMC temperature and humidity monitor
+The stock firmware sends encrypted Xiaomi measurements. For passive readings without a bindkey, flash the custom firmware [ATC_MiThermometer](https://github.com/pvvx/ATC_MiThermometer) and configure it to send unencrypted BTHome v2.
+
+1. Check the hardware revision of the sensor against the device list of the ATC_MiThermometer project. Follow its instructions for that revision, including any special steps for the first update.
+2. On a device with Bluetooth, open the [TelinkMiFlasher](https://pvvx.github.io/ATC_MiThermometer/TelinkMiFlasher.html) in a browser that supports Web Bluetooth. Connect to the thermometer and follow the [firmware update instructions](https://github.com/pvvx/ATC_MiThermometer#flashing-or-updating-the-firmware-ota).
+3. Reconnect in the flasher after the sensor has restarted. Set the advertising type to **BTHome v2**, leave the advertising encryption disabled and save the settings.
+4. In the settings of the instance, select the plugin **BTHome** and save. Switch on **Accept new devices** (or use **Scan for devices** in the tab Devices) and wait for the next advertisement of the sensor. The adapter creates the states for temperature, humidity and battery under the Bluetooth address of the sensor.
+
+Keep the sensor close to the scanner while it is being recorded.
+
 ## Credits
 This adapter would not have been possible without the great work of @AlCalzone (https://github.com/alcalzone), who created the previous releases of this adapter.
 
@@ -88,6 +98,9 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	Placeholder for next release:
 	### __WORK IN PROGRESS__
 -->
+### __WORK IN PROGRESS__
+- (SimonFischer04) Documented how to set up the Xiaomi LYWSD03MMC with the ATC_MiThermometer firmware and BTHome v2
+
 ### 1.1.0 (2026-12-16)
 - (GermanBluefox) Apps and other adapters can deliver BLE advertisements via `sendTo` (`gateway:advertisements`, the message of ble2), in addition to the Bluetooth source; the ioBroker.visu app for Android does it while it is connected locally
 - (GermanBluefox) New Bluetooth source "None": the instance records only advertisements that apps and other adapters deliver
