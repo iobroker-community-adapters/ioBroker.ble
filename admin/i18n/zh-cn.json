@@ -18,6 +18,7 @@
 	"Decode the data of the devices. Devices without a plugin get their raw data only.": "解码设备的数据。没有插件的设备只获得原始数据。",
 	"BTHome v2, e.g. Shelly BLU, thermometers with ATC/pvvx firmware": "BTHome v2，例如 Shelly BLU、刷了 ATC/pvvx 固件的温度计",
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "RuuviTag 传感器：温度、湿度、气压、运动",
+	"Qingping temperature and humidity sensors (service data fdcd)": "青萍温湿度传感器（服务数据 fdcd）",
 	"Xiaomi MiBeacon sensors, e.g. Flower Care (Mi Flora), Mijia thermometer": "小米 MiBeacon 传感器，例如花花草草（Mi Flora）、米家温度计",
 	"Further plugins": "其他插件",
 	"Names of plugins that are not in the list, comma separated": "不在列表中的插件名称，用逗号分隔",

@@ -88,6 +88,12 @@
 							"description": "BTHome v2, e.g. Shelly BLU, thermometers with ATC/pvvx firmware"
 						},
 						{
+							"value": "qingping",
+							"label": "Qingping",
+							"noTranslation": true,
+							"description": "Qingping temperature and humidity sensors (service data fdcd)"
+						},
+						{
 							"value": "ruuvi-tag",
 							"label": "Ruuvi Tag",
 							"noTranslation": true,

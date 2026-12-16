@@ -31,6 +31,10 @@ describe('plugin settings', () => {
             pluginList: ['bthome', 'xiaomi'],
             plugins: 'mi-flora',
         });
+        expect(migratePluginSettings(['xiaomi'], 'Qingping')).to.deep.equal({
+            pluginList: ['qingping', 'xiaomi'],
+            plugins: '',
+        });
         // nothing to move
         expect(migratePluginSettings(['xiaomi'], 'mi-flora')).to.be.undefined;
         expect(migratePluginSettings(['xiaomi'], '')).to.be.undefined;
