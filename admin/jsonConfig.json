@@ -108,6 +108,12 @@
 							"description": "RuuviTag sensors: temperature, humidity, air pressure, movement"
 						},
 						{
+							"value": "eddystone",
+							"label": "Eddystone",
+							"noTranslation": true,
+							"description": "Eddystone beacons: UID, URL, TLM and EID frames"
+						},
+						{
 							"value": "xiaomi",
 							"label": "Xiaomi",
 							"noTranslation": true,

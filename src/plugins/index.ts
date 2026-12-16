@@ -4,6 +4,7 @@ import miFlora from './mi-flora';
 import type { Plugin } from './plugin';
 import qingping from './qingping';
 import ruuviTag from './ruuvi-tag';
+import eddystone from './eddystone';
 import xiaomi from './xiaomi';
 
-export default [xiaomi, miFlora, ruuviTag, bthome, qingping, _default] as Plugin[];
+export default [xiaomi, miFlora, ruuviTag, eddystone, bthome, qingping, _default] as Plugin[];

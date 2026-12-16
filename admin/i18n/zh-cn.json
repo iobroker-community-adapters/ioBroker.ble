@@ -19,6 +19,7 @@
 	"BTHome v2, e.g. Shelly BLU, thermometers with ATC/pvvx firmware": "BTHome v2，例如 Shelly BLU、刷了 ATC/pvvx 固件的温度计",
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "RuuviTag 传感器：温度、湿度、气压、运动",
 	"Qingping temperature and humidity sensors (service data fdcd)": "青萍温湿度传感器（服务数据 fdcd）",
+	"Eddystone beacons: UID, URL, TLM and EID frames": "Eddystone 信标：UID、URL、TLM 和 EID 帧",
 	"Xiaomi MiBeacon sensors, e.g. Flower Care (Mi Flora), Mijia thermometer": "小米 MiBeacon 传感器，例如花花草草（Mi Flora）、米家温度计",
 	"Further plugins": "其他插件",
 	"Names of plugins that are not in the list, comma separated": "不在列表中的插件名称，用逗号分隔",

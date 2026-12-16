@@ -25,7 +25,7 @@ __export(plugin_settings_exports, {
   withPlugins: () => withPlugins
 });
 module.exports = __toCommonJS(plugin_settings_exports);
-const SELECTABLE_PLUGINS = ["xiaomi", "ruuvi-tag", "bthome", "qingping"];
+const SELECTABLE_PLUGINS = ["xiaomi", "ruuvi-tag", "bthome", "qingping", "eddystone"];
 function pluginNames(value) {
   const names = Array.isArray(value) ? value : typeof value === "string" ? value.split(",") : [];
   return names.filter((name) => typeof name === "string").map((name) => name.trim().toLowerCase()).filter((name, i, all) => name !== "" && all.indexOf(name) === i);
