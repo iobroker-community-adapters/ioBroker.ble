@@ -19,6 +19,7 @@
 	"BTHome v2, e.g. Shelly BLU, thermometers with ATC/pvvx firmware": "BTHome v2, наприклад Shelly BLU, термометри з прошивкою ATC/pvvx",
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "Датчики RuuviTag: температура, вологість, тиск, рух",
 	"Qingping temperature and humidity sensors (service data fdcd)": "Датчики температури та вологості Qingping (дані сервісу fdcd)",
+	"ATC1441 and PVVX custom thermometers: temperature, humidity, battery": "Термометри з форматом ATC1441 та PVVX Custom: температура, вологість, батарея",
 	"Eddystone beacons: UID, URL, TLM and EID frames": "Маяки Eddystone: кадри UID, URL, TLM та EID",
 	"SwitchBot Meter thermometers: temperature, humidity, battery": "Термометри SwitchBot Meter: температура, вологість, батарея",
 	"Xiaomi Mi Scale V1 and V2: weight": "Xiaomi Mi Scale V1 та V2: вага",

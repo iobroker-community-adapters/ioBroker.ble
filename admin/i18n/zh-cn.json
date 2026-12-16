@@ -19,6 +19,7 @@
 	"BTHome v2, e.g. Shelly BLU, thermometers with ATC/pvvx firmware": "BTHome v2，例如 Shelly BLU、刷了 ATC/pvvx 固件的温度计",
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "RuuviTag 传感器：温度、湿度、气压、运动",
 	"Qingping temperature and humidity sensors (service data fdcd)": "青萍温湿度传感器（服务数据 fdcd）",
+	"ATC1441 and PVVX custom thermometers: temperature, humidity, battery": "ATC1441 和 PVVX Custom 格式温度计：温度、湿度、电池",
 	"Eddystone beacons: UID, URL, TLM and EID frames": "Eddystone 信标：UID、URL、TLM 和 EID 帧",
 	"SwitchBot Meter thermometers: temperature, humidity, battery": "SwitchBot Meter 温度计：温度、湿度、电池",
 	"Xiaomi Mi Scale V1 and V2: weight": "小米体重秤 V1 和 V2：体重",
