@@ -68,6 +68,46 @@ describe('xiaomi plugin => ', () => {
         });
     });
 
+    describe('repeated MiBeacon data => ', () => {
+        before(() => {
+            _['_adapter'] = { log: { debug: () => {} } } as any;
+        });
+
+        it('keeps the latest temperature and humidity when a scan contains several frames', () => {
+            // The first and later FE95 readings of #518, with the MAC anonymized
+            const peripheral = {
+                address: 'aa:bb:cc:dd:ee:ff',
+                advertisement: {
+                    serviceData: [
+                        { uuid: 'fe95', data: Buffer.from('5020aa0144ffeeddccbbaa0d1004bd002a02', 'hex') },
+                        { uuid: 'ffff', data: Buffer.alloc(6) },
+                        { uuid: 'fe95', data: Buffer.from('5020aa0156ffeeddccbbaa0d1004be002902', 'hex') },
+                        { uuid: 'fe95', data: Buffer.from('5020aa0157ffeeddccbbaa041002bf00', 'hex') },
+                        { uuid: 'fe95', data: Buffer.from('5020aa01', 'hex') },
+                    ],
+                },
+            } as any;
+            expect(xiaomiPlugin.isHandling(peripheral)).to.be.true;
+            expect(xiaomiPlugin.getValues(xiaomiPlugin.createContext(peripheral))).to.deep.equal({
+                temperature: 19.1,
+                humidity: 55.3,
+            });
+        });
+
+        it('handles a valid frame after an incomplete one', () => {
+            const peripheral = {
+                address: 'aa:bb:cc:dd:ee:00',
+                advertisement: {
+                    serviceData: [
+                        { uuid: 'fe95', data: Buffer.from('5020aa01', 'hex') },
+                        { uuid: 'fe95', data: Buffer.from('5020aa0157ffeeddccbbaa041002bf00', 'hex') },
+                    ],
+                },
+            } as any;
+            expect(xiaomiPlugin.isHandling(peripheral)).to.be.true;
+        });
+    });
+
     describe('defineObjects => ', () => {
         before(() => {
             _['_adapter'] = { log: { debug: () => {} } } as any;

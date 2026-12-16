@@ -5,7 +5,7 @@
 import { Global as _ } from '../lib/global';
 import type { PeripheralInfo } from '../lib/scanProcessInterface';
 import { XiaomiAdvertisement, type XiaomiEvent } from './lib/xiaomi_protocol';
-import { getServiceData, type DeviceObjectDefinition, type Plugin, type StateObjectDefinition } from './plugin';
+import { type DeviceObjectDefinition, type Plugin, type StateObjectDefinition } from './plugin';
 
 interface XiaomiContext {
     event?: XiaomiEvent;
@@ -60,11 +60,10 @@ const plugin: Plugin<XiaomiContext> = {
         // Try to parse advertisement data as a XiaomiEvent to see if this
         // is for us
         let ret = false;
-        const data = getServiceData(p, 'fe95');
-        if (data != undefined) {
-            const event = parseAdvertisementEvent(data);
-            ret = event != undefined;
-        }
+        // (a receiver may deliver several frames of the service, a valid one can follow an incomplete one)
+        ret = p.advertisement.serviceData.some(
+            ({ uuid, data }) => uuid === 'fe95' && parseAdvertisementEvent(data) != undefined,
+        );
         // store the test result
         testedPeripherals.set(mac, {
             timestamp: Date.now(),
@@ -74,19 +73,20 @@ const plugin: Plugin<XiaomiContext> = {
     },
 
     createContext: (peripheral: PeripheralInfo) => {
-        const data = getServiceData(peripheral, 'fe95');
-        if (data == undefined) {
-            return;
+        let merged: XiaomiEvent | undefined;
+        // Some receivers collect multiple frames of the same service in order.
+        // Keep the most recent value of each measurement carried in those frames.
+        for (const { uuid, data } of peripheral.advertisement?.serviceData ?? []) {
+            if (uuid !== 'fe95') {
+                continue;
+            }
+            _.adapter.log.debug(`xiaomi >> got data: ${data.toString('hex')}`);
+            const event = parseAdvertisementEvent(data);
+            if (event != undefined) {
+                Object.assign((merged ??= {}), event);
+            }
         }
-
-        _.adapter.log.debug(`xiaomi >> got data: ${data.toString('hex')}`);
-
-        const event = parseAdvertisementEvent(data);
-        if (event == undefined) {
-            return;
-        }
-
-        return { event };
+        return merged && { event: merged };
     },
 
     defineObjects: (context: XiaomiContext) => {
