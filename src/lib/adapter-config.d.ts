@@ -21,6 +21,8 @@ declare global {
 			plugins: string;
 			/** Bindkeys of encrypted Xiaomi MiBeacon devices: JSON list of { address, key }. Stored encrypted. */
 			xiaomiBindkeys?: string;
+			/** Bindkeys of encrypted BTHome devices: JSON list of { address, key }. Stored encrypted. */
+			bthomeBindkeys?: string;
 			allowEmptyDevices: boolean;
 			rssiThrottle: number;
 		}
