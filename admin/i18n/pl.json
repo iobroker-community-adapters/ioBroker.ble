@@ -19,6 +19,7 @@
 	"BTHome v2, e.g. Shelly BLU, thermometers with ATC/pvvx firmware": "BTHome v2, np. Shelly BLU, termometry z oprogramowaniem ATC/pvvx",
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "Czujniki RuuviTag: temperatura, wilgotność, ciśnienie, ruch",
 	"Qingping temperature and humidity sensors (service data fdcd)": "Czujniki temperatury i wilgotności Qingping (dane usługi fdcd)",
+	"Weber iGrill mini: discovery": "Weber iGrill mini: wykrywanie",
 	"Eddystone beacons: UID, URL, TLM and EID frames": "Beacony Eddystone: ramki UID, URL, TLM i EID",
 	"SwitchBot Meter thermometers: temperature, humidity, battery": "Termometry SwitchBot Meter: temperatura, wilgotność, bateria",
 	"Xiaomi Mi Scale V1 and V2: weight": "Xiaomi Mi Scale V1 i V2: waga",
