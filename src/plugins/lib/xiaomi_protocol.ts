@@ -107,21 +107,39 @@ export class XiaomiAdvertisement {
         // The actual packet content begins at offset 5
         let offset = 5;
         if (this._hasMacAddress) {
+            if (data.length < offset + 6) {
+                throw new Error('Truncated MiBeacon MAC address');
+            }
             this._macAddress = reverseBuffer(data.slice(offset, offset + 6)).toString('hex');
             offset += 6;
         }
 
         if (this._hasCapabilities) {
-            this._capabilities = data[offset];
-            offset++;
+            if (data.length <= offset) {
+                throw new Error('Truncated MiBeacon capabilities');
+            }
+            this._capabilities = data[offset++];
+            // Optional I/O capabilities follow the capability byte
+            if ((this._capabilities & 0x20) !== 0) {
+                if (data.length <= offset) {
+                    throw new Error('Truncated MiBeacon I/O capabilities');
+                }
+                offset++;
+            }
         }
 
         if (this._hasEvent) {
+            if (data.length < offset + 3) {
+                throw new Error('Truncated MiBeacon event');
+            }
             const eventID = data.readUInt16LE(offset);
             // const eventName = XiaomiEventIDs_Internal[
             // 	eventID
             // ] as keyof typeof XiaomiEventIDs_Internal;
             const dataLength = data[offset + 2];
+            if (data.length < offset + 3 + dataLength) {
+                throw new Error('Truncated MiBeacon event');
+            }
             const eventData = data.slice(offset + 3, offset + 3 + dataLength);
             const numericData = parseNumberLE(eventData);
             // check if there's a specialized value transform
