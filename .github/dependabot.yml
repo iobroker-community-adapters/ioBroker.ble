@@ -14,8 +14,6 @@ updates:
       timezone: 'Europe/Berlin'
       cronjob: '2 1 7 * *'
     open-pull-requests-limit: 25
-    assignees:
-      - 'AlCalzone'
     versioning-strategy: 'increase'
     cooldown:
       default-days: 7
