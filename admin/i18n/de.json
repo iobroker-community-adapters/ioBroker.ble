@@ -19,6 +19,7 @@
 	"BTHome v2, e.g. Shelly BLU, thermometers with ATC/pvvx firmware": "BTHome v2, z. B. Shelly BLU, Thermometer mit ATC/pvvx-Firmware",
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "RuuviTag-Sensoren: Temperatur, Feuchte, Luftdruck, Bewegung",
 	"Qingping temperature and humidity sensors (service data fdcd)": "Qingping-Temperatur- und Feuchtigkeitssensoren (Service-Daten fdcd)",
+	"MagicSwitchBot: battery, device password": "MagicSwitchBot: Batterie, Geräte-Passwort",
 	"Eddystone beacons: UID, URL, TLM and EID frames": "Eddystone-Beacons: UID-, URL-, TLM- und EID-Frames",
 	"SwitchBot Meter thermometers: temperature, humidity, battery": "SwitchBot-Meter-Thermometer: Temperatur, Luftfeuchtigkeit, Batterie",
 	"Xiaomi Mi Scale V1 and V2: weight": "Xiaomi Mi Scale V1 und V2: Gewicht",
