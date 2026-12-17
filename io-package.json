@@ -176,10 +176,12 @@
     ]
   },
   "encryptedNative": [
-    "xiaomiBindkeys"
+    "xiaomiBindkeys",
+    "bthomeBindkeys"
   ],
   "protectedNative": [
-    "xiaomiBindkeys"
+    "xiaomiBindkeys",
+    "bthomeBindkeys"
   ],
   "native": {
     "mode": "",
@@ -190,6 +192,7 @@
     "pluginList": [],
     "plugins": "",
     "xiaomiBindkeys": "",
+    "bthomeBindkeys": "",
     "allowEmptyDevices": false,
     "rssiThrottle": 0
   },
