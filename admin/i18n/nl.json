@@ -20,6 +20,7 @@
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "RuuviTag-sensoren: temperatuur, vochtigheid, luchtdruk, beweging",
 	"Qingping temperature and humidity sensors (service data fdcd)": "Qingping temperatuur- en vochtigheidssensoren (servicegegevens fdcd)",
 	"Govee H5072 and H5075 thermometers: temperature, humidity, battery": "Govee-thermometers H5072 en H5075: temperatuur, luchtvochtigheid, batterij",
+	"ATC1441 and PVVX custom thermometers: temperature, humidity, battery": "Thermometers met ATC1441- en PVVX Custom-formaat: temperatuur, luchtvochtigheid, batterij",
 	"MagicSwitchBot: battery, device password": "MagicSwitchBot: batterij, apparaatwachtwoord",
 	"Weber iGrill mini: discovery": "Weber iGrill mini: herkenning",
 	"Eddystone beacons: UID, URL, TLM and EID frames": "Eddystone-beacons: UID-, URL-, TLM- en EID-frames",
