@@ -94,6 +94,18 @@ export function matchesServices(
 }
 
 /**
+ * Whether the peripheral passes the filter of the monitored services only through the company identifier of its
+ * manufacturer data. Many devices share a company identifier (e.g. the one of Nordic Semiconductor), so such a
+ * device is recorded only by a plugin that understands its data, not by the default plugin.
+ *
+ * @param peripheral the peripheral
+ * @param services the monitored services, empty for all
+ */
+export function matchesOnlyByManufacturer(peripheral: PeripheralInfo, services: string[]): boolean {
+    return services.length > 0 && !matchesServices(peripheral, services);
+}
+
+/**
  * Company identifier of the manufacturer data (its first two bytes, little endian)
  *
  * @param peripheral the peripheral

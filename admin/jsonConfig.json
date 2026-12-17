@@ -126,6 +126,12 @@
 							"description": "Xiaomi Mi Scale V1 and V2: weight"
 						},
 						{
+							"value": "mopeka",
+							"label": "Mopeka",
+							"noTranslation": true,
+							"description": "Mopeka Pro Check LPG tank sensors: level, temperature, battery"
+						},
+						{
 							"value": "govee",
 							"label": "Govee",
 							"noTranslation": true,

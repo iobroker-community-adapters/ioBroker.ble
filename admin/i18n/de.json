@@ -19,6 +19,7 @@
 	"BTHome v2, e.g. Shelly BLU, thermometers with ATC/pvvx firmware": "BTHome v2, z. B. Shelly BLU, Thermometer mit ATC/pvvx-Firmware",
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "RuuviTag-Sensoren: Temperatur, Feuchte, Luftdruck, Bewegung",
 	"Qingping temperature and humidity sensors (service data fdcd)": "Qingping-Temperatur- und Feuchtigkeitssensoren (Service-Daten fdcd)",
+	"Mopeka Pro Check LPG tank sensors: level, temperature, battery": "Mopeka-Pro-Check-Gastankssensoren: Füllstand, Temperatur, Batterie",
 	"Govee H5072 and H5075 thermometers: temperature, humidity, battery": "Govee-Thermometer H5072 und H5075: Temperatur, Luftfeuchtigkeit, Batterie",
 	"ATC1441 and PVVX custom thermometers: temperature, humidity, battery": "Thermometer mit ATC1441- und PVVX-Custom-Format: Temperatur, Luftfeuchtigkeit, Batterie",
 	"MagicSwitchBot: battery, device password": "MagicSwitchBot: Batterie, Geräte-Passwort",
