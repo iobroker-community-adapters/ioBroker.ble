@@ -2,6 +2,7 @@ import { Global as _ } from '../lib/global';
 import {
     BTHomeAdvertisement,
     type BTHomeBinarySensorData,
+    type BTHomeCredentials,
     type BTHomeEvent,
     type BTHomeMultilevelSensorData,
     type SpecialSensors,
@@ -16,11 +17,50 @@ interface BTHomeContext {
     readonly events: readonly BTHomeEvent[];
 }
 
-function parseAdvertisement(data: Buffer): BTHomeAdvertisement | undefined {
+interface BTHomeDevice extends BTHomeCredentials {
+    /** The counter of the last authenticated packet, older or repeated packets are ignored */
+    lastCounter?: number;
+}
+
+let loadedBindkeyConfig: string | undefined;
+const devices = new Map<string, BTHomeDevice>();
+
+/**
+ * The credentials of a device, from the setting bthomeBindkeys: a JSON list of { address, key }
+ *
+ * @param address the Bluetooth address of the device
+ */
+function findDevice(address: string | undefined): BTHomeDevice | undefined {
+    const config = _.adapter.config.bthomeBindkeys;
+    if (config !== loadedBindkeyConfig) {
+        loadedBindkeyConfig = config;
+        devices.clear();
+        try {
+            const rows: unknown = JSON.parse(config || '[]');
+            if (Array.isArray(rows)) {
+                for (const row of rows) {
+                    if (typeof row?.address !== 'string' || typeof row?.key !== 'string') {
+                        continue;
+                    }
+                    const mac = row.address.trim().replace(/[:-]/g, '').toLowerCase();
+                    const key = row.key.trim().replace(/-/g, '');
+                    if (/^[0-9a-f]{12}$/.test(mac) && /^[0-9a-f]{32}$/i.test(key) && !devices.has(mac)) {
+                        devices.set(mac, { mac: Buffer.from(mac, 'hex'), key: Buffer.from(key, 'hex') });
+                    }
+                }
+            }
+        } catch {
+            _.adapter.log.warn('BTHome bindkey configuration is invalid.');
+        }
+    }
+    return address ? devices.get(address.replace(/[:-]/g, '').toLowerCase()) : undefined;
+}
+
+function parseAdvertisement(data: Buffer, device?: BTHomeDevice): BTHomeAdvertisement | undefined {
     // try to parse the data
     let advertisement: BTHomeAdvertisement;
     try {
-        advertisement = new BTHomeAdvertisement(data);
+        advertisement = new BTHomeAdvertisement(data, device);
     } catch (e) {
         _.adapter.log.debug(`bthome >> failed to parse data: ${(e as Error).message}`);
         return;
@@ -62,9 +102,17 @@ const plugin: Plugin<BTHomeContext> = {
 
         _.adapter.log.debug(`bthome >> got data: ${data.toString('hex')}`);
 
-        const advertisement = parseAdvertisement(data);
+        const device = findDevice(peripheral.address);
+        const advertisement = parseAdvertisement(data, device);
         if (!advertisement) {
             return;
+        }
+        if (device && advertisement.encryptionCounter !== undefined) {
+            // only authenticated packets with a higher counter than the last one are accepted
+            if (device.lastCounter !== undefined && advertisement.encryptionCounter <= device.lastCounter) {
+                return;
+            }
+            device.lastCounter = advertisement.encryptionCounter;
         }
 
         return {
