@@ -83,10 +83,13 @@ If you have any device transmitting specially encoded information via advertisem
 * `"eddystone"`: [Eddystone](https://github.com/google/eddystone) beacons (service data `feaa`): UID, URL, unencrypted TLM and EID frames.
 * `"switchbot"`: SwitchBot Meter-family temperature, humidity, and battery advertisements (`fd3d` or `0d00`).
 * `"mi-scale"`: Xiaomi Mi Scale V1 and V2 (service data `181d` and `181b`): weight and whether the value is stabilized.
+* `"atc"`: Temperature, humidity, battery level and voltage from unencrypted ATC1441 and PVVX Custom advertisements (`181a`).
 * `"magicswitchbot"`: Battery level and password status from MagicSwitchBot advertisements (manufacturer data, company identifier `0x0502`). Switching the device is not supported.
 * `"igrill"`: Discovers the Weber iGrill mini by its advertised 128-bit service UUID. Enable **Allow creation of devices without advertised data** and **Accept new devices** to record the first advertisement. The advertisement provides identity and RSSI only; temperatures are not read.
 * `"bthome"`: Sensors using the [BTHome](https://bthome.io) protocol. For now this is limited to the `v2` revision of the protocol and does not support encrypted packets.
 * `"qingping"`: Qingping temperature and humidity sensors that broadcast their values as service data with the UUID `fdcd` (temperature, humidity, battery).
+
+With the pvvx firmware, choose **ATC1441** or **PVVX (Custom)** in the firmware settings and select the plugin `atc`. These formats carry temperature, humidity and battery in the same packet. The scanner must expose the Bluetooth MAC address and forward the service data `181a`. The plugin `xiaomi` stays available for the MiBeacon mode, where a battery packet can arrive separately from temperature and humidity.
 
 #### Encrypted Xiaomi MiBeacon devices
 To read authenticated Xiaomi MiBeacon v4 or v5 advertisements, select the plugin **Xiaomi** and add the Bluetooth MAC address and the 32-digit hexadecimal bindkey of the device under **Xiaomi MiBeacon bindkeys**. Use the bindkey assigned when the sensor was paired or configured. ioBroker stores the bindkeys encrypted. Exports of the configuration from Admin contain them in plain text. Without a bindkey, encrypted advertisements are ignored.
@@ -121,6 +124,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 -->
 ### __WORK IN PROGRESS__
 - (SimonFischer04) Xiaomi: a status-only or incomplete frame no longer hides the following measurements of the same device for an hour, e.g. the MiBeacon mode of the pvvx firmware (#750)
+- (SimonFischer04) Added the plugin `atc` for thermometers with the ATC1441 or PVVX Custom format of the pvvx firmware (temperature, humidity, battery, battery voltage) (#750)
 - (SimonFischer04) Added the plugin `magicswitchbot` for MagicSwitchBot devices: battery level and password status from the advertisements (#533)
 - (SimonFischer04) Xiaomi: button and rotation events of the Yeelight YLKG07YL and YLKG08YL dimmers (`dimmerAction`, `dimmerSteps`), including short 24-digit bindkeys for MiBeacon v5 (#52)
 - (SimonFischer04) Added the plugin `igrill`: the Weber iGrill mini is recognized by its advertised service (temperatures are not read yet) (#165)

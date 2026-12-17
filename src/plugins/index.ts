@@ -4,6 +4,7 @@ import miFlora from './mi-flora';
 import type { Plugin } from './plugin';
 import qingping from './qingping';
 import ruuviTag from './ruuvi-tag';
+import atc from './atc';
 import magicSwitchBot from './magicswitchbot';
 import iGrill from './igrill';
 import miScale from './mi-scale';
@@ -15,6 +16,7 @@ export default [
     xiaomi,
     miFlora,
     ruuviTag,
+    atc,
     magicSwitchBot,
     iGrill,
     miScale,
