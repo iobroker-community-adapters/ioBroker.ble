@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 import { Global as _ } from '../lib/global';
+import type {} from '../lib/adapter-config';
 import plugin from './bthome';
 
 function contextOf(hex: string): any {
@@ -11,7 +12,7 @@ function contextOf(hex: string): any {
 
 describe('bthome plugin => ', () => {
     before(() => {
-        _['_adapter'] = { log: { debug: () => {} } } as any;
+        _['_adapter'] = { log: { debug: () => {} }, config: {} } as any;
     });
 
     describe('the states of the objects and of the values are the same => ', () => {
@@ -51,5 +52,72 @@ describe('bthome plugin => ', () => {
     it('creates the states of the values before an unsupported object ID', () => {
         const context = contextOf('400164f90102');
         expect(plugin.getValues(context)).to.deep.equal({ battery: 100 });
+    });
+});
+
+describe('encrypted BTHome advertisements => ', () => {
+    // Published test vector: https://bthome.io/encryption/
+    const mac = '54:48:e6:8f:80:a5';
+    const key = '231d39c1-d7cc-1ab1-aee2-24cd096db932';
+    const encrypted = '41e445f3c9962b332211006c7c4519';
+    const button = '45b91c342211000bc21df1';
+    const newer = '415121e2839ee835221100cc3739bc';
+    const clear = '4002ca0903bf13';
+
+    let configured = 0;
+
+    // the plugin reloads its devices, and forgets their counters, when the configuration text changes
+    function configure(bindkey?: string): void {
+        _['_adapter'] = {
+            log: { debug: () => {}, warn: () => {} },
+            config: {
+                bthomeBindkeys: bindkey
+                    ? JSON.stringify([{ address: mac.toUpperCase(), key: bindkey, row: ++configured }])
+                    : undefined,
+            },
+        } as any;
+    }
+
+    function process(hex: string, address = mac): any {
+        return plugin.createContext({
+            address,
+            advertisement: { serviceData: [{ uuid: 'fcd2', data: Buffer.from(hex, 'hex') }] },
+        } as any);
+    }
+
+    beforeEach(() => configure(key));
+
+    it('authenticates the specification vector and decodes the measurements', () => {
+        const context = process(encrypted);
+        expect(context.multilevelSensors.map((s: any) => [s.label, s.value])).to.deep.equal([
+            ['temperature', 25.06],
+            ['humidity', 50.55],
+        ]);
+    });
+
+    it('decodes a button event and ignores repeated and older counters', () => {
+        expect(process(button).events).to.have.length(1);
+        expect(process(button)).to.be.undefined;
+        expect(process(encrypted)).to.be.undefined;
+        expect(process(newer)).to.exist;
+    });
+
+    it('ignores corrupt or truncated frames without advancing the counter', () => {
+        expect(process(`${newer.slice(0, -2)}00`)).to.be.undefined;
+        expect(process(encrypted.slice(0, 16))).to.be.undefined;
+        expect(process(encrypted)).to.exist;
+    });
+
+    it('needs the matching bindkey and keeps unencrypted frames working for other devices', () => {
+        expect(process(encrypted, '54:48:e6:8f:80:a6')).to.be.undefined;
+        configure('00'.repeat(16));
+        expect(process(encrypted)).to.be.undefined;
+        configure();
+        expect(process(encrypted)).to.be.undefined;
+        expect(process(clear)).to.exist;
+    });
+
+    it('rejects an unencrypted frame from a device that has a bindkey', () => {
+        expect(process(clear)).to.be.undefined;
     });
 });

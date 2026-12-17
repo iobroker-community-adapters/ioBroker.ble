@@ -44,6 +44,8 @@ type SourceMode = 'local' | 'gateway' | 'remote' | 'none';
 
 let enabledPlugins: Plugin[];
 let services: string[] = [];
+/** Company identifiers of the manufacturer data the enabled plugins read. Matters only while the services are filtered. */
+let manufacturerIds: number[] = [];
 
 /** Whether new devices may be recorded */
 let allowNewDevices = false;
@@ -120,6 +122,13 @@ const adapter = utils.adapter({
                 .filter((s, i, all) => s !== '' && all.indexOf(s) === i); // no empty names and no duplicates
             _.adapter.log.info(
                 services.length ? `monitored services: ${services.join(', ')}` : 'monitoring all services',
+            );
+        }
+        // Devices that send only manufacturer data (e.g. Ruuvi Tag) have no service the filter could match
+        manufacturerIds = [...new Set(enabledPlugins.flatMap(p => p.manufacturerIds ?? []))];
+        if (services.length && manufacturerIds.length) {
+            _.adapter.log.info(
+                `monitored manufacturers: ${manufacturerIds.map(id => `0x${id.toString(16).padStart(4, '0')}`).join(', ')}`,
             );
         }
 
@@ -428,6 +437,9 @@ function startScanProcess(): void {
         return;
     }
     const args: string[] = ['-d', hciId.toString(), '-s', ...services];
+    if (services.length && manufacturerIds.length) {
+        args.push('--manufacturerIds', ...manufacturerIds.map(String));
+    }
     adapter.log.info(`starting scanner process on hci${hciId}...`);
     scanProcess = fork(path.join(__dirname, 'scanProcess'), args, {
         stdio: ['pipe', 'pipe', 'pipe', 'ipc'],
@@ -483,7 +495,7 @@ function connectToBLEServer(): void {
             adapter.log.info('Connected to BLE server');
             setConnected(true);
             // Servers of older versions ignore it and scan for the services of their command line
-            sendToServer({ type: 'setServices', services });
+            sendToServer({ type: 'setServices', services, manufacturerIds });
         })
         .on('data', data => {
             // Each message ends with a newline. We might receive multiple messages at once,
@@ -536,7 +548,7 @@ function receivePushedAdvertisements(obj: ioBroker.Message): void {
     }
     for (const peripheral of parsed.peripherals) {
         collectNearby(peripheral);
-        if (matchesServices(peripheral, services)) {
+        if (matchesServices(peripheral, services, manufacturerIds)) {
             void onDiscover(peripheral);
         }
     }
@@ -568,6 +580,16 @@ function startGatewaySubscription(gateway: string): void {
             onPacket(packetToPeripheral(packet)),
         )
         .catch((e: Error) => adapter.log.warn(`subscribing at ${gateway} failed: ${e.message}`));
+    // The gateway filters by one company identifier per subscription: devices that send only manufacturer data
+    if (services.length > 0) {
+        for (const manufacturerId of manufacturerIds) {
+            gatewayClient
+                .subscribe(`ble-manufacturer-${manufacturerId}`, { manufacturerId }, packet =>
+                    onPacket(packetToPeripheral(packet)),
+                )
+                .catch((e: Error) => adapter.log.warn(`subscribing at ${gateway} failed: ${e.message}`));
+        }
+    }
 }
 
 /**
@@ -716,7 +738,9 @@ function setScanAll(on: boolean): void {
         // everything is received anyway
         return;
     }
-    const message: InboundMessage = { type: 'setServices', services: on ? [] : services };
+    const message: InboundMessage = on
+        ? { type: 'setServices', services: [], manufacturerIds: [] }
+        : { type: 'setServices', services, manufacturerIds };
     switch (mode) {
         case 'local':
             scanProcess?.send(message);
@@ -815,7 +839,7 @@ async function addDevices(
                 ...newServices,
                 ...newPlugins.flatMap(p => p.advertisedServices.map(s => fixServiceName(s))),
             ];
-            if (!matchesServices(peripheral, filter)) {
+            if (!matchesServices(peripheral, filter, manufacturerIds)) {
                 // The service data carries the values, so its UUID is preferred
                 const dataUuids = (peripheral.advertisement?.serviceData ?? []).map(e => fixServiceName(e.uuid));
                 const uuids = dataUuids.length ? dataUuids : serviceUuidsOf(peripheral);
@@ -884,7 +908,7 @@ function onPacket(peripheral: PeripheralInfo): void {
     }
     collectNearby(peripheral);
     // While a scan of the device manager receives all devices, only the monitored ones are recorded
-    if (nearby && !matchesServices(peripheral, services)) {
+    if (nearby && !matchesServices(peripheral, services, manufacturerIds)) {
         return;
     }
     void onDiscover(peripheral);
