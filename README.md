@@ -92,6 +92,11 @@ To read authenticated Xiaomi MiBeacon v4 or v5 advertisements, select the plugin
 
 The Xiaomi Door and Window Sensor 2 (MCCGQ02HL) publishes `contactOpen` and `doorLeftOpen` from its contact events. It sends them encrypted, so it needs its bindkey. A packet that carries only the status does not contain the door state.
 
+#### Encrypted BTHome devices
+To read encrypted BTHome v2 advertisements, select the plugin **BTHome** and add the Bluetooth MAC address and the bindkey of the device under **BTHome bindkeys**. The bindkey has 32 hexadecimal digits and can also be entered in the UUID notation used by BTHome tools. ioBroker stores the bindkeys encrypted. Exports of the configuration from Admin contain them in plain text.
+
+The adapter authenticates each packet (AES-128-CCM, see the [BTHome specification](https://bthome.io/encryption/)) and accepts only packets with a higher counter than the last one. The counter is kept in memory and starts again after a restart. Devices without a bindkey keep sending unencrypted data as before. For a device with a bindkey, unencrypted and unauthenticated packets are ignored. The scanner has to provide the real Bluetooth MAC address of the device.
+
 #### Xiaomi LYWSD03MMC temperature and humidity monitor
 The stock firmware sends encrypted Xiaomi measurements. For passive readings without a bindkey, flash the custom firmware [ATC_MiThermometer](https://github.com/pvvx/ATC_MiThermometer) and configure it to send unencrypted BTHome v2.
 
@@ -112,6 +117,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 -->
 ### __WORK IN PROGRESS__
 - (SimonFischer04) Added the plugin `magicswitchbot` for MagicSwitchBot devices: battery level and password status from the advertisements (#533)
+- (SimonFischer04) BTHome: encrypted BTHome v2 advertisements are decoded with a bindkey per device (setting **BTHome bindkeys**)
 - (SimonFischer04) Plugins can ask for the manufacturer data of a company identifier although services are monitored (local scan, scan server, ble-gateway and pushed advertisements); the Ruuvi Tag formats 3 and 5, which carry no service, are received again, and a valid frame is no longer hidden by an earlier unrelated frame of the same device (#377)
 - (SimonFischer04) Xiaomi: authenticated MiBeacon v4 and v5 advertisements are decoded with a bindkey per device (setting **Xiaomi MiBeacon bindkeys**); the Xiaomi Door and Window Sensor 2 reports `contactOpen` and `doorLeftOpen` (#459, #371)
 - (SimonFischer04) Xiaomi: advertisements with optional I/O capabilities (e.g. the LYWSD02) are decoded correctly, truncated advertisements no longer produce partial values (#365)
