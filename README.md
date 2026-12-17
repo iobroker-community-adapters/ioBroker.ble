@@ -45,7 +45,7 @@ The scan process of the adapter can run as a server on another computer with Blu
 npm install @stoprocent/noble
 node blerp.js --listenPort 8734 --hciDevice 0
 ```
-Then select **Scan server on another computer** in the settings and enter its address as `host:port`, e.g. `192.168.1.20:8734`. The adapter sends the monitored services to the server and connects again when the connection is lost. Servers of older versions scan for the services of their command line (`-s fe95 ...`).
+Then select **Scan server on another computer** in the settings and enter its address as `host:port`, e.g. `192.168.1.20:8734`. The adapter sends the monitored services and the company identifiers of the plugins that read manufacturer data (e.g. `ruuvi-tag`) to the server and connects again when the connection is lost. Servers of older versions scan for the services of their command line (`-s fe95 ...`) only and do not receive devices that send manufacturer data only; update `blerp.js` for those.
 
 ### Advertisements from apps and other adapters
 Apps and other adapters can deliver the advertisements they received to the adapter - whatever Bluetooth source is selected, so a phone or a wall tablet can add the devices next to it to those the host receives. The [ioBroker.visu](https://play.google.com/store/apps/details?id=com.iobroker.visu) app for Android does it with **Forward Bluetooth to ioBroker.ble** (settings, tab Others), through the local web adapter and only while it is connected to the installation locally, never through the cloud.
@@ -94,6 +94,11 @@ To read authenticated Xiaomi MiBeacon v4 or v5 advertisements, select the plugin
 
 The Xiaomi Door and Window Sensor 2 (MCCGQ02HL) publishes `contactOpen` and `doorLeftOpen` from its contact events. It sends them encrypted, so it needs its bindkey. A packet that carries only the status does not contain the door state.
 
+#### Encrypted BTHome devices
+To read encrypted BTHome v2 advertisements, select the plugin **BTHome** and add the Bluetooth MAC address and the bindkey of the device under **BTHome bindkeys**. The bindkey has 32 hexadecimal digits and can also be entered in the UUID notation used by BTHome tools. ioBroker stores the bindkeys encrypted. Exports of the configuration from Admin contain them in plain text.
+
+The adapter authenticates each packet (AES-128-CCM, see the [BTHome specification](https://bthome.io/encryption/)) and accepts only packets with a higher counter than the last one. The counter is kept in memory and starts again after a restart. Devices without a bindkey keep sending unencrypted data as before. For a device with a bindkey, unencrypted and unauthenticated packets are ignored. The scanner has to provide the real Bluetooth MAC address of the device.
+
 #### Xiaomi LYWSD03MMC temperature and humidity monitor
 The stock firmware sends encrypted Xiaomi measurements. For passive readings without a bindkey, flash the custom firmware [ATC_MiThermometer](https://github.com/pvvx/ATC_MiThermometer) and configure it to send unencrypted BTHome v2.
 
@@ -114,6 +119,8 @@ This adapter would not have been possible without the great work of @AlCalzone (
 -->
 ### __WORK IN PROGRESS__
 - (SimonFischer04) Added the plugin `atc` for thermometers with the ATC1441 or PVVX Custom format of the pvvx firmware (temperature, humidity, battery, battery voltage) (#750)
+- (SimonFischer04) BTHome: encrypted BTHome v2 advertisements are decoded with a bindkey per device (setting **BTHome bindkeys**)
+- (SimonFischer04) Plugins can ask for the manufacturer data of a company identifier although services are monitored (local scan, scan server, ble-gateway and pushed advertisements); the Ruuvi Tag formats 3 and 5, which carry no service, are received again, and a valid frame is no longer hidden by an earlier unrelated frame of the same device (#377)
 - (SimonFischer04) Xiaomi: authenticated MiBeacon v4 and v5 advertisements are decoded with a bindkey per device (setting **Xiaomi MiBeacon bindkeys**); the Xiaomi Door and Window Sensor 2 reports `contactOpen` and `doorLeftOpen` (#459, #371)
 - (SimonFischer04) Xiaomi: advertisements with optional I/O capabilities (e.g. the LYWSD02) are decoded correctly, truncated advertisements no longer produce partial values (#365)
 - (SimonFischer04) Xiaomi: when a scan result contains several MiBeacon frames, the latest value of each measurement is used (#518)

@@ -2,6 +2,7 @@
 import type { Noble, Peripheral } from '@stoprocent/noble';
 import { createServer, type AddressInfo, type Server, type Socket } from 'net';
 import { pick } from './lib/misc';
+import { matchesServices } from './lib/nearby';
 import { ScanExitCodes, type InboundMessage, type PeripheralInfo, type ScanMessage } from './lib/scanProcessInterface';
 import yargs from 'yargs';
 
@@ -25,6 +26,12 @@ const argv = yargs(process.argv.slice(2))
             desc: 'Which BLE services to scan for',
             default: [],
         },
+        manufacturerIds: {
+            type: 'number',
+            array: true,
+            desc: 'Company identifiers of manufacturer data to scan for in addition to the services',
+            default: [],
+        },
         listenInterface: {
             alias: '-i',
             type: 'string',
@@ -43,6 +50,8 @@ let noble: Noble;
 let server: Server | undefined;
 /** The services to scan for. Changed by the adapter with a setServices message, empty scans for all devices */
 let scanServices: string[] = argv.services;
+/** Company identifiers of manufacturer data to receive as well. noble cannot filter them, see scanFilter() */
+let scanManufacturerIds: number[] = argv.manufacturerIds;
 const clients: Set<Socket> = new Set();
 
 function sendAsync(message: ScanMessage, sendHandle?: any, swallowErrors: boolean = true): Promise<void> {
@@ -116,7 +125,10 @@ function handleMessage(msg: InboundMessage): void {
             stopScanning();
             break;
         case 'setServices':
-            void setServices(Array.isArray(msg.services) ? msg.services.map(String) : []);
+            void setServices(
+                Array.isArray(msg.services) ? msg.services.map(String) : [],
+                Array.isArray(msg.manufacturerIds) ? msg.manufacturerIds.map(Number) : [],
+            );
             break;
     }
 }
@@ -139,6 +151,13 @@ function onDiscover(peripheral?: Peripheral): void {
     if (peripheral == undefined) {
         return;
     }
+    // noble was started without a filter to let manufacturer data through, so apply it here
+    if (
+        scanManufacturerIds.length > 0 &&
+        !matchesServices(serializePeripheral(peripheral), scanServices, scanManufacturerIds)
+    ) {
+        return;
+    }
     void sendAsync({
         type: 'discover',
         peripheral: serializePeripheral(peripheral),
@@ -159,22 +178,34 @@ async function startScanning(): Promise<void> {
     });
     // We must allow duplicates in order to support
     noble.on('discover', onDiscover);
-    await noble.startScanningAsync(scanServices, true);
+    await noble.startScanningAsync(scanFilter(), true);
     isScanning = true;
 }
 
+/**
+ * The service filter for noble. Its filter drops advertisements that carry manufacturer data only, so the
+ * scan runs unfiltered when manufacturer data is wanted, and onDiscover applies the filter.
+ */
+function scanFilter(): string[] {
+    return scanManufacturerIds.length > 0 ? [] : scanServices;
+}
+
 /** Scans for other services. noble takes a new filter only when the scan starts, so a running scan is restarted */
-async function setServices(services: string[]): Promise<void> {
-    if (JSON.stringify(services) === JSON.stringify(scanServices)) {
+async function setServices(services: string[], manufacturerIds: number[]): Promise<void> {
+    if (
+        JSON.stringify(services) === JSON.stringify(scanServices) &&
+        JSON.stringify(manufacturerIds) === JSON.stringify(scanManufacturerIds)
+    ) {
         return;
     }
     scanServices = services;
+    scanManufacturerIds = manufacturerIds;
     if (!isScanning) {
         return;
     }
     try {
         await noble.stopScanningAsync();
-        await noble.startScanningAsync(scanServices, true);
+        await noble.startScanningAsync(scanFilter(), true);
         await sendAsync({
             type: 'log',
             level: 'debug',
