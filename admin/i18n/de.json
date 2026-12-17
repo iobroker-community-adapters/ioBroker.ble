@@ -19,6 +19,7 @@
 	"BTHome v2, e.g. Shelly BLU, thermometers with ATC/pvvx firmware": "BTHome v2, z. B. Shelly BLU, Thermometer mit ATC/pvvx-Firmware",
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "RuuviTag-Sensoren: Temperatur, Feuchte, Luftdruck, Bewegung",
 	"Qingping temperature and humidity sensors (service data fdcd)": "Qingping-Temperatur- und Feuchtigkeitssensoren (Service-Daten fdcd)",
+	"ATC1441 and PVVX custom thermometers: temperature, humidity, battery": "Thermometer mit ATC1441- und PVVX-Custom-Format: Temperatur, Luftfeuchtigkeit, Batterie",
 	"MagicSwitchBot: battery, device password": "MagicSwitchBot: Batterie, Geräte-Passwort",
 	"Weber iGrill mini: discovery": "Weber iGrill mini: Erkennung",
 	"Eddystone beacons: UID, URL, TLM and EID frames": "Eddystone-Beacons: UID-, URL-, TLM- und EID-Frames",
