@@ -132,6 +132,12 @@
 							"description": "ATC1441 and PVVX custom thermometers: temperature, humidity, battery"
 						},
 						{
+							"value": "magicswitchbot",
+							"label": "MagicSwitchBot",
+							"noTranslation": true,
+							"description": "MagicSwitchBot: battery, device password"
+						},
+						{
 							"value": "igrill",
 							"label": "Weber iGrill mini",
 							"noTranslation": true,

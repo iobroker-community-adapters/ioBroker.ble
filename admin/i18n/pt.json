@@ -20,6 +20,7 @@
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "Sensores RuuviTag: temperatura, humidade, pressão do ar, movimento",
 	"Qingping temperature and humidity sensors (service data fdcd)": "Sensores de temperatura e humidade Qingping (dados de serviço fdcd)",
 	"ATC1441 and PVVX custom thermometers: temperature, humidity, battery": "Termómetros com formato ATC1441 e PVVX Custom: temperatura, humidade, bateria",
+	"MagicSwitchBot: battery, device password": "MagicSwitchBot: bateria, palavra-passe do dispositivo",
 	"Weber iGrill mini: discovery": "Weber iGrill mini: deteção",
 	"Eddystone beacons: UID, URL, TLM and EID frames": "Beacons Eddystone: tramas UID, URL, TLM e EID",
 	"SwitchBot Meter thermometers: temperature, humidity, battery": "Termómetros SwitchBot Meter: temperatura, humidade, bateria",
