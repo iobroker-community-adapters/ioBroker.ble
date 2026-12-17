@@ -4,6 +4,7 @@ import miFlora from './mi-flora';
 import type { Plugin } from './plugin';
 import qingping from './qingping';
 import ruuviTag from './ruuvi-tag';
+import mopeka from './mopeka';
 import govee from './govee';
 import atc from './atc';
 import magicSwitchBot from './magicswitchbot';
@@ -17,6 +18,7 @@ export default [
     xiaomi,
     miFlora,
     ruuviTag,
+    mopeka,
     govee,
     atc,
     magicSwitchBot,

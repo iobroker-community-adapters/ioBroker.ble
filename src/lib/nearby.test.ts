@@ -5,6 +5,7 @@ import {
     hasAdvertisedData,
     manufacturerIdOf,
     manufacturerText,
+    matchesOnlyByManufacturer,
     matchesServices,
     serviceText,
     serviceUuidsOf,
@@ -59,6 +60,14 @@ describe('nearby devices =>', () => {
         expect(matchesServices(advertised, ['fcd2'], [0x02e1])).to.be.false;
         // no service filter: everything, whatever the identifiers
         expect(matchesServices(victron, [], [0x0499])).to.be.true;
+    });
+
+    it('tells whether only the company identifier lets a device through the filter', () => {
+        expect(matchesOnlyByManufacturer(victron, ['fe95'])).to.be.true;
+        expect(matchesOnlyByManufacturer(xiaomi, ['fe95'])).to.be.false;
+        expect(matchesOnlyByManufacturer(advertised, ['181a'])).to.be.false;
+        // no service filter: every device is monitored, the default plugin may record it
+        expect(matchesOnlyByManufacturer(victron, [])).to.be.false;
     });
 
     it('reads the company identifier of the manufacturer data', () => {
