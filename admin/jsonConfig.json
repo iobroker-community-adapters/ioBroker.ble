@@ -126,6 +126,12 @@
 							"description": "Xiaomi Mi Scale V1 and V2: weight"
 						},
 						{
+							"value": "govee",
+							"label": "Govee",
+							"noTranslation": true,
+							"description": "Govee H5072 and H5075 thermometers: temperature, humidity, battery"
+						},
+						{
 							"value": "atc",
 							"label": "ATC1441 / PVVX",
 							"noTranslation": true,
