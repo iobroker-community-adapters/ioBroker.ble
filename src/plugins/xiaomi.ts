@@ -295,6 +295,27 @@ const plugin: Plugin<XiaomiContext> = {
             }
         }
 
+        if ('dimmerAction' in event) {
+            stateObjects.push({
+                id: 'dimmerAction',
+                common: { name: 'Dimmer action', type: 'string', role: 'text', read: true, write: false },
+                native: undefined,
+            });
+        }
+        if ('dimmerSteps' in event) {
+            stateObjects.push({
+                id: 'dimmerSteps',
+                common: {
+                    name: 'Dimmer steps in the last rotation',
+                    type: 'number',
+                    role: 'value',
+                    read: true,
+                    write: false,
+                },
+                native: undefined,
+            });
+        }
+
         // Create objects for unknown events
         for (const key of Object.keys(event)) {
             if (key.startsWith('unknown ')) {
