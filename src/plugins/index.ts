@@ -5,6 +5,7 @@ import type { Plugin } from './plugin';
 import qingping from './qingping';
 import ruuviTag from './ruuvi-tag';
 import mopeka from './mopeka';
+import govee from './govee';
 import atc from './atc';
 import magicSwitchBot from './magicswitchbot';
 import iGrill from './igrill';
@@ -18,6 +19,7 @@ export default [
     miFlora,
     ruuviTag,
     mopeka,
+    govee,
     atc,
     magicSwitchBot,
     iGrill,

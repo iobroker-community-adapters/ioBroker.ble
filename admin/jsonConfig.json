@@ -132,6 +132,12 @@
 							"description": "Mopeka Pro Check LPG tank sensors: level, temperature, battery"
 						},
 						{
+							"value": "govee",
+							"label": "Govee",
+							"noTranslation": true,
+							"description": "Govee H5072 and H5075 thermometers: temperature, humidity, battery"
+						},
+						{
 							"value": "atc",
 							"label": "ATC1441 / PVVX",
 							"noTranslation": true,
