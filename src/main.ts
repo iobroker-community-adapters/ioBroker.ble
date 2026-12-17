@@ -53,6 +53,8 @@ let enabledPlugins: Plugin[];
 let services: string[] = [];
 /** Company identifiers of the manufacturer data the enabled plugins read. Matters only while the services are filtered. */
 let manufacturerIds: number[] = [];
+/** Whether an enabled plugin needs advertisements and scan responses reported separately */
+let separateScanResponses = false;
 
 /** Whether new devices may be recorded */
 let allowNewDevices = false;
@@ -133,6 +135,7 @@ const adapter = utils.adapter({
         }
         // Devices that send only manufacturer data (e.g. Ruuvi Tag) have no service the filter could match
         manufacturerIds = [...new Set(enabledPlugins.flatMap(p => p.manufacturerIds ?? []))];
+        separateScanResponses = enabledPlugins.some(p => p.separateScanResponses);
         if (services.length && manufacturerIds.length) {
             _.adapter.log.info(
                 `monitored manufacturers: ${manufacturerIds.map(id => `0x${id.toString(16).padStart(4, '0')}`).join(', ')}`,
@@ -447,6 +450,9 @@ function startScanProcess(): void {
     if (services.length && manufacturerIds.length) {
         args.push('--manufacturerIds', ...manufacturerIds.map(String));
     }
+    if (separateScanResponses) {
+        args.push('--separateScanResponses');
+    }
     adapter.log.info(`starting scanner process on hci${hciId}...`);
     scanProcess = fork(path.join(__dirname, 'scanProcess'), args, {
         stdio: ['pipe', 'pipe', 'pipe', 'ipc'],
@@ -502,7 +508,7 @@ function connectToBLEServer(): void {
             adapter.log.info('Connected to BLE server');
             setConnected(true);
             // Servers of older versions ignore it and scan for the services of their command line
-            sendToServer({ type: 'setServices', services, manufacturerIds });
+            sendToServer({ type: 'setServices', services, manufacturerIds, separateScanResponses });
         })
         .on('data', data => {
             // Each message ends with a newline. We might receive multiple messages at once,

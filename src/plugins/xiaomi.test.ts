@@ -4,8 +4,13 @@ import xiaomiPlugin from './xiaomi';
 
 describe('xiaomi plugin => ', () => {
     describe('correctly detects which peripherals should be handled => ', () => {
+        let adapter: unknown;
         before(() => {
+            adapter = _['_adapter'];
             _['_adapter'] = { log: { debug: () => {}, warn: () => {} }, config: {} } as any;
+        });
+        after(() => {
+            _['_adapter'] = adapter as any;
         });
 
         it('yes: Valid advertisement data', () => {
@@ -73,6 +78,31 @@ describe('xiaomi plugin => ', () => {
             peripheral.advertisement.serviceData[0].data = Buffer.from('50306f0602d36e14342d580a10016401a801', 'hex');
             xiaomiPlugin.isHandling(peripheral).should.be.true;
             expect(xiaomiPlugin.getValues(xiaomiPlugin.createContext(peripheral))).to.deep.equal({ battery: 100 });
+        });
+
+        it('keeps a device recognized for an hour after its last valid event', () => {
+            const now = Date.now;
+            let time = now();
+            Date.now = () => time;
+            try {
+                const peripheral = {
+                    advertisement: {
+                        serviceData: [
+                            { uuid: 'fe95', data: Buffer.from('50306f0602d36e14342d590a10016401a801', 'hex') },
+                        ],
+                    },
+                    address: '59:2d:34:14:6e:d3',
+                } as any;
+                xiaomiPlugin.isHandling(peripheral).should.be.true;
+                time += 50 * 60 * 1000;
+                expect(xiaomiPlugin.createContext(peripheral)).to.deep.equal({ event: { battery: 100 } });
+                // 100 minutes after the first check, but 50 minutes after the last event: a status frame stays here
+                time += 50 * 60 * 1000;
+                peripheral.advertisement.serviceData[0].data = Buffer.from('10306f0601d36e14342d59', 'hex');
+                xiaomiPlugin.isHandling(peripheral).should.be.true;
+            } finally {
+                Date.now = now;
+            }
         });
 
         it('no: no service data', () => {
