@@ -20,7 +20,14 @@ import {
 } from './lib/hci-adapters';
 import { t } from './lib/i18n';
 import { extendChannel, extendDevice, extendState } from './lib/iobroker-objects';
-import { hasAdvertisedData, manufacturerIdOf, matchesServices, serviceUuidsOf, type NearbyDevice } from './lib/nearby';
+import {
+    hasAdvertisedData,
+    manufacturerIdOf,
+    matchesOnlyByManufacturer,
+    matchesServices,
+    serviceUuidsOf,
+    type NearbyDevice,
+} from './lib/nearby';
 import { ObjectCache } from './lib/object-cache';
 import { enabledPluginNames, migratePluginSettings, withPlugins } from './lib/plugin-settings';
 import {
@@ -958,9 +965,16 @@ async function onDiscover(
 
     const deviceId = peripheral.address;
 
+    // A device that came through the filter only by its company identifier (e.g. any device with the one of
+    // Nordic) is recorded only by a plugin that understands it. Devices added in the device manager are kept.
+    const onlyByManufacturer = !options.force && matchesOnlyByManufacturer(peripheral, services);
+
     // find out which plugin is handling this
     let plugin: Plugin | undefined;
     for (const p of options.plugins ?? enabledPlugins) {
+        if (onlyByManufacturer && p.name === '_default') {
+            continue;
+        }
         if (p.isHandling(peripheral)) {
             _.adapter.log.debug(`plugin ${p.name} is handling ${deviceId}`);
             plugin = p;
@@ -968,7 +982,11 @@ async function onDiscover(
         }
     }
     if (!plugin) {
-        _.adapter.log.warn(`no handling plugin found for peripheral ${peripheral.id}`);
+        if (onlyByManufacturer) {
+            _.adapter.log.debug(`no plugin understands the manufacturer data of ${deviceId}, ignoring it`);
+        } else {
+            _.adapter.log.warn(`no handling plugin found for peripheral ${peripheral.id}`);
+        }
         return;
     }
 

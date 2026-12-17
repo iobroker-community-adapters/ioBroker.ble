@@ -23,11 +23,11 @@ describe('Mopeka Pro Check', () => {
         expect(plugin.isHandling(p)).to.be.true;
         const context = plugin.createContext(p)!;
         expect(plugin.getValues(context)).to.deep.equal({
-            mopeka_level_raw: 950,
-            mopeka_temperature: 27,
-            mopeka_battery_v: 3.5,
-            mopeka_battery_percent: 100,
-            mopeka_reading_quality: 3,
+            levelRaw: 950,
+            temperature: 27,
+            batteryVoltage: 3.5,
+            battery: 100,
+            readingQuality: 3,
         });
         const objects = plugin.defineObjects(context)!;
         expect(objects.states.map(s => s.id)).to.deep.equal(Object.keys(plugin.getValues(context)!));
@@ -38,8 +38,8 @@ describe('Mopeka Pro Check', () => {
                 type: 'number',
             });
         }
-        expect(objects.states.find(s => s.id === 'mopeka_battery_v')!.common!.unit).to.equal('V');
-        expect(objects.states.find(s => s.id === 'mopeka_temperature')!.common!.unit).to.equal('°C');
+        expect(objects.states.find(s => s.id === 'batteryVoltage')!.common!.unit).to.equal('V');
+        expect(objects.states.find(s => s.id === 'temperature')!.common!.unit).to.equal('°C');
     });
 
     it('accepts manufacturer-only frames through the scanner filter and embedded MAC suffix', () => {
@@ -61,9 +61,9 @@ describe('Mopeka Pro Check', () => {
         data[4] |= 0x80;
         const values = plugin.getValues(plugin.createContext(peripheral(data))!)!;
         expect(values).to.include({
-            mopeka_level_raw: 950,
-            mopeka_temperature: 27,
-            mopeka_battery_v: 3.5,
+            levelRaw: 950,
+            temperature: 27,
+            batteryVoltage: 3.5,
         });
     });
 
@@ -75,7 +75,7 @@ describe('Mopeka Pro Check', () => {
         ]) {
             const data = Buffer.from(goodFrame, 'hex');
             data[3] = raw;
-            expect(plugin.getValues(plugin.createContext(peripheral(data))!)!.mopeka_battery_percent).to.equal(percent);
+            expect(plugin.getValues(plugin.createContext(peripheral(data))!)!.battery).to.equal(percent);
         }
     });
 
@@ -87,7 +87,7 @@ describe('Mopeka Pro Check', () => {
         ]) {
             const data = Buffer.from(goodFrame, 'hex');
             data[4] = raw;
-            expect(plugin.getValues(plugin.createContext(peripheral(data))!)!.mopeka_temperature).to.equal(temperature);
+            expect(plugin.getValues(plugin.createContext(peripheral(data))!)!.temperature).to.equal(temperature);
         }
     });
 
@@ -96,8 +96,8 @@ describe('Mopeka Pro Check', () => {
             const data = Buffer.from(goodFrame, 'hex');
             data.writeUInt16LE((quality << 14) | 16383, 5);
             const values = plugin.getValues(plugin.createContext(peripheral(data))!)!;
-            expect(values.mopeka_reading_quality).to.equal(quality);
-            expect(values.mopeka_level_raw).to.equal(quality === 0 ? null : 16383);
+            expect(values.readingQuality).to.equal(quality);
+            expect(values.levelRaw).to.equal(quality === 0 ? null : 16383);
         }
     });
 

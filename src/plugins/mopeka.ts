@@ -61,12 +61,12 @@ const plugin: Plugin<MopekaContext> = {
             channels: undefined,
             states: [
                 {
-                    id: 'mopeka_level_raw',
+                    id: 'levelRaw',
                     common: {
                         name: 'Raw tank level',
                         desc: 'Uncalibrated ultrasonic reading; unavailable without a valid echo',
                         type: 'number',
-                        role: 'value.level',
+                        role: 'value',
                         min: 0,
                         max: 16383,
                         read: true,
@@ -74,7 +74,7 @@ const plugin: Plugin<MopekaContext> = {
                     },
                 },
                 {
-                    id: 'mopeka_temperature',
+                    id: 'temperature',
                     common: {
                         name: 'Temperature',
                         type: 'number',
@@ -85,7 +85,7 @@ const plugin: Plugin<MopekaContext> = {
                     },
                 },
                 {
-                    id: 'mopeka_battery_v',
+                    id: 'batteryVoltage',
                     common: {
                         name: 'Battery voltage',
                         type: 'number',
@@ -96,7 +96,7 @@ const plugin: Plugin<MopekaContext> = {
                     },
                 },
                 {
-                    id: 'mopeka_battery_percent',
+                    id: 'battery',
                     common: {
                         name: 'Battery estimate',
                         type: 'number',
@@ -109,11 +109,11 @@ const plugin: Plugin<MopekaContext> = {
                     },
                 },
                 {
-                    id: 'mopeka_reading_quality',
+                    id: 'readingQuality',
                     common: {
                         name: 'Reading quality',
                         type: 'number',
-                        role: 'value.quality',
+                        role: 'value',
                         min: 0,
                         max: 3,
                         read: true,
@@ -133,11 +133,11 @@ const plugin: Plugin<MopekaContext> = {
         context == null
             ? undefined
             : {
-                  mopeka_level_raw: context.levelRaw,
-                  mopeka_temperature: context.temperature,
-                  mopeka_battery_v: context.batteryVoltage,
-                  mopeka_battery_percent: context.batteryPercent,
-                  mopeka_reading_quality: context.quality,
+                  levelRaw: context.levelRaw,
+                  temperature: context.temperature,
+                  batteryVoltage: context.batteryVoltage,
+                  battery: context.batteryPercent,
+                  readingQuality: context.quality,
               },
 };
 
