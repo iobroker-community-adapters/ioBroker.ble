@@ -1,4 +1,8 @@
 # Older changes
+## 0.13.4 (2023-07-06)
+* Very experimental support for scanning on a remote host (#793)
+* Another attempt at updating `noble`. Hopefully this version works now...
+
 ## 0.13.3 (2023-02-05)
 * Updated `noble` again. This should fix the automatic rebuild after Node.js upgrades and the previous performance issues.
 

@@ -130,7 +130,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	Placeholder for next release:
 	### __WORK IN PROGRESS__
 -->
-### __WORK IN PROGRESS__
+### 1.2.0 (2026-12-17)
 - (SimonFischer04) Xiaomi: soil moisture values above 100 % (faulty readings of the Flower Care) are ignored and no longer overwrite the last valid value (#395)
 - (GermanBluefox) A device that passes the service filter only through its manufacturer data is recorded only by a plugin that understands it, not as raw data by the default plugin
 - (SimonFischer04) Added the plugin `mopeka` for Mopeka Pro Check LPG tank sensors (raw level, temperature, battery) (#890)
@@ -184,10 +184,6 @@ This adapter would not have been possible without the great work of @AlCalzone (
 ### 0.14.0 (2023-12-11)
 * **BREAKING:** Dropped support for Node.js 16 and below
 * Add support for the BTHome v2 protocol (unencrypted packets only)
-
-### 0.13.4 (2023-07-06)
-* Very experimental support for scanning on a remote host (#793)
-* Another attempt at updating `noble`. Hopefully this version works now...
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
