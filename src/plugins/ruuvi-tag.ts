@@ -12,36 +12,22 @@ import { getServiceData, type DeviceObjectDefinition, type Plugin, type StateObj
 const serviceUUID = 'feaa';
 const manufacturerId = Buffer.from([0x99, 0x04]);
 
-// remember tested peripherals by their ID for 1h
-const testValidity = 1000 * 3600;
-const testedPeripherals = new Map<string, { timestamp: number; result: boolean }>();
-
 const plugin: Plugin<RuuviContext> = {
     name: 'ruuvi-tag',
     description: 'Ruuvi Tag',
 
     advertisedServices: [serviceUUID],
+    // The formats 3 and 5 are sent as manufacturer data only, without any service
+    manufacturerIds: [0x0499],
 
     isHandling: (peripheral: PeripheralInfo) => {
-        const cached = testedPeripherals.get(peripheral.id);
-        if (cached && cached.timestamp >= Date.now() - testValidity) {
-            // we have a recent test result, return it
-            return cached.result;
-        }
-        // we have no quick check, so try to create a context
-        let ret = false;
+        // Check every advertisement: a device also sends unrelated or empty frames, and a result cached from
+        // one of them would hide the valid ones
         try {
-            const ctx = plugin.createContext(peripheral);
-            ret = ctx != null;
+            return plugin.createContext(peripheral) != null;
         } catch {
-            /* all good */
+            return false;
         }
-        // store the test result
-        testedPeripherals.set(peripheral.id, {
-            timestamp: Date.now(),
-            result: ret,
-        });
-        return ret;
     },
 
     createContext: (peripheral: PeripheralInfo) => {

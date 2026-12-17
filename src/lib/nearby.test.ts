@@ -52,6 +52,15 @@ describe('nearby devices =>', () => {
         expect(matchesServices(victron, ['fe95'])).to.be.false;
     });
 
+    it('also lets through the manufacturer data of the given company identifiers when services are filtered', () => {
+        expect(matchesServices(victron, ['fe95'], [0x02e1])).to.be.true;
+        expect(matchesServices(victron, ['fe95'], [0x0499])).to.be.false;
+        expect(matchesServices(xiaomi, ['fe95'], [0x0499])).to.be.true;
+        expect(matchesServices(advertised, ['fcd2'], [0x02e1])).to.be.false;
+        // no service filter: everything, whatever the identifiers
+        expect(matchesServices(victron, [], [0x0499])).to.be.true;
+    });
+
     it('reads the company identifier of the manufacturer data', () => {
         expect(manufacturerIdOf(victron)).to.equal(0x02e1);
         expect(manufacturerIdOf(xiaomi)).to.be.undefined;
