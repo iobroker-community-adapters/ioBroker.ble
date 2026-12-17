@@ -11,11 +11,11 @@ import switchbot from './switchbot';
 import eddystone from './eddystone';
 import xiaomi from './xiaomi';
 
-export default [xiaomi, miFlora, ruuviTag, atc, miScale, switchbot, eddystone, bthome, qingping, _default] as Plugin[];
 export default [
     xiaomi,
     miFlora,
     ruuviTag,
+    atc,
     iGrill,
     miScale,
     switchbot,
