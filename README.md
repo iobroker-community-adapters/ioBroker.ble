@@ -84,6 +84,7 @@ If you have any device transmitting specially encoded information via advertisem
 * `"switchbot"`: SwitchBot Meter-family temperature, humidity, and battery advertisements (`fd3d` or `0d00`).
 * `"mi-scale"`: Xiaomi Mi Scale V1 and V2 (service data `181d` and `181b`): weight and whether the value is stabilized.
 * `"mopeka"`: Mopeka Pro Check LPG tank sensors (standard sensor type `0x03`).
+* `"igrill"`: Discovers the Weber iGrill mini by its advertised 128-bit service UUID. Enable **Allow creation of devices without advertised data** and **Accept new devices** to record the first advertisement. The advertisement provides identity and RSSI only; temperatures are not read.
 * `"bthome"`: Sensors using the [BTHome](https://bthome.io) protocol. For now this is limited to the `v2` revision of the protocol and does not support encrypted packets.
 * `"qingping"`: Qingping temperature and humidity sensors that broadcast their values as service data with the UUID `fdcd` (temperature, humidity, battery).
 
@@ -123,6 +124,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 -->
 ### __WORK IN PROGRESS__
 - (SimonFischer04) Added the plugin `mopeka` for Mopeka Pro Check LPG tank sensors (raw level, temperature, battery) (#890)
+- (SimonFischer04) Added the plugin `igrill`: the Weber iGrill mini is recognized by its advertised service (temperatures are not read yet) (#165)
 - (SimonFischer04) Xiaomi: thermometers that send encrypted MiBeacon v2 or v3 (24-digit bindkey) are decoded: temperature, humidity and battery (#371)
 - (SimonFischer04) BTHome: encrypted BTHome v2 advertisements are decoded with a bindkey per device (setting **BTHome bindkeys**)
 - (SimonFischer04) Plugins can ask for the manufacturer data of a company identifier although services are monitored (local scan, scan server, ble-gateway and pushed advertisements); the Ruuvi Tag formats 3 and 5, which carry no service, are received again, and a valid frame is no longer hidden by an earlier unrelated frame of the same device (#377)

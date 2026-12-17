@@ -10,6 +10,7 @@ export const SELECTABLE_PLUGINS: readonly string[] = [
     'bthome',
     'qingping',
     'mopeka',
+    'igrill',
     'mi-scale',
     'switchbot',
     'eddystone',
