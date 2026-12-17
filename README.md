@@ -93,10 +93,11 @@ For a Govee H5072 or H5075, select the plugin `govee`. The thermometers send the
 #### Encrypted Xiaomi MiBeacon devices
 To read authenticated Xiaomi MiBeacon v4 or v5 advertisements, select the plugin **Xiaomi** and add the Bluetooth MAC address and the 32-digit hexadecimal bindkey of the device under **Xiaomi MiBeacon bindkeys**. Use the bindkey assigned when the sensor was paired or configured. ioBroker stores the bindkeys encrypted. Exports of the configuration from Admin contain them in plain text. Without a bindkey, encrypted advertisements are ignored.
 
-For thermometers that send MiBeacon v2 or v3, enter the 24-digit Xiaomi bindkey. These firmware versions send the readings encrypted but without an authentication tag, so the adapter checks the structure of the packet and accepts only temperature, humidity and battery readings within their normal ranges. Contact, button and other events are not decoded from v2 and v3 frames.
+For thermometers that send MiBeacon v2 or v3, enter the 24-digit Xiaomi bindkey. These firmware versions send the readings encrypted but without an authentication tag, so the adapter checks the structure of the packet and accepts only temperature, humidity and battery readings within their normal ranges. Contact and other events are not decoded from v2 and v3 frames; the only exception are the button events of the Yeelight dimmers (see below).
 
 The Xiaomi Door and Window Sensor 2 (MCCGQ02HL) publishes `contactOpen` and `doorLeftOpen` from its contact events. It sends them encrypted, so it needs its bindkey. A packet that carries only the status does not contain the door state.
 
+The Yeelight dimmers YLKG07YL and YLKG08YL publish presses and rotations as `dimmerAction`; rotations also set `dimmerSteps`. Enter the hexadecimal bindkey of the device: the 24-digit key for the original MiBeacon v3 dimmers. Newer YLYKQ-0004 and YLYKQ-0005 dimmers send authenticated MiBeacon v5 frames and accept either a 32-digit key or a 24-digit key, which the adapter extends for v5.
 #### Encrypted BTHome devices
 To read encrypted BTHome v2 advertisements, select the plugin **BTHome** and add the Bluetooth MAC address and the bindkey of the device under **BTHome bindkeys**. The bindkey has 32 hexadecimal digits and can also be entered in the UUID notation used by BTHome tools. ioBroker stores the bindkeys encrypted. Exports of the configuration from Admin contain them in plain text.
 
@@ -122,6 +123,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 -->
 ### __WORK IN PROGRESS__
 - (SimonFischer04) Added the plugin `govee` for the Govee thermometers H5072 and H5075 (temperature, humidity, battery); a local scan now keeps their manufacturer data when a scan response with iBeacon data follows (#862)
+- (SimonFischer04) Xiaomi: button and rotation events of the Yeelight YLKG07YL and YLKG08YL dimmers (`dimmerAction`, `dimmerSteps`), including short 24-digit bindkeys for MiBeacon v5 (#52)
 - (SimonFischer04) Added the plugin `igrill`: the Weber iGrill mini is recognized by its advertised service (temperatures are not read yet) (#165)
 - (SimonFischer04) Xiaomi: thermometers that send encrypted MiBeacon v2 or v3 (24-digit bindkey) are decoded: temperature, humidity and battery (#371)
 - (SimonFischer04) BTHome: encrypted BTHome v2 advertisements are decoded with a bindkey per device (setting **BTHome bindkeys**)

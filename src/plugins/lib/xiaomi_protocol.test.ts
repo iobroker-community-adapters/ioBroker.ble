@@ -320,3 +320,69 @@ describe('legacy encrypted MiBeacon measurements => ', () => {
         );
     });
 });
+
+describe('Yeelight YLKG07YL and YLKG08YL dimmer events => ', () => {
+    const mac = '11:22:33:44:55:66';
+    const key = (): Buffer => Buffer.from('000102030405060708090a0b', 'hex');
+    const cases: [string, Record<string, unknown>][] = [
+        ['5830b60301665544332211dafc693e036c01020300', { dimmerAction: 'rotate right', dimmerSteps: 7 }],
+        ['5830b603026655443322116e5a10c4ac1101020300', { dimmerAction: 'rotate left (pressed)', dimmerSteps: 2 }],
+        ['5830b603036655443322112abe0ea003c4cc89beb901020300', { dimmerAction: 'single press', battery: 90 }],
+    ];
+
+    for (const [hex, expected] of cases) {
+        it(`decodes ${String(expected.dimmerAction)} from a legacy frame`, () => {
+            expect(new XiaomiAdvertisement(Buffer.from(hex, 'hex'), mac, key).event).to.deep.equal(expected);
+        });
+    }
+
+    it('rejects legacy button bytes from other products and invalid dimmer actions', () => {
+        for (const hex of [
+            '5830aa010466554433221163579ebcf9d701020300',
+            '5830b603056655443322117317150c725501020300',
+        ]) {
+            expect(() => new XiaomiAdvertisement(Buffer.from(hex, 'hex'), mac, key)).to.throw(
+                /legacy mibeacon measurement/i,
+            );
+        }
+    });
+
+    describe('authenticated MiBeacon v5 dimmers => ', () => {
+        // Synthetic AES-CCM vectors generated with Python cryptography
+        const withMac = '5850b603076655443322119e945e6a68200d0134670102035f466718';
+        const withoutMac = '4850b60308a5fd98d60102035a9054d9';
+
+        it('accepts the short 24-digit bindkey and the full v5 key', () => {
+            const fullKey = (): Buffer => Buffer.concat([key(), Buffer.alloc(4, 0xff)]);
+            for (const bindkey of [key, fullKey]) {
+                expect(new XiaomiAdvertisement(Buffer.from(withMac, 'hex'), mac, bindkey).event).to.deep.equal({
+                    dimmerAction: 'single press',
+                    battery: 90,
+                });
+            }
+        });
+
+        it('uses the advertiser MAC when the v5 frame omits it', () => {
+            expect(new XiaomiAdvertisement(Buffer.from(withoutMac, 'hex'), mac, key).event).to.deep.equal({
+                battery: 57,
+            });
+        });
+
+        it('still authenticates the frame and limits short keys to dimmers', () => {
+            const tampered = Buffer.from(withMac, 'hex');
+            tampered[tampered.length - 1] ^= 1;
+            expect(() => new XiaomiAdvertisement(tampered, mac, key)).to.throw(/authenticate/i);
+            expect(() => new XiaomiAdvertisement(Buffer.from(withMac, 'hex'), mac, () => Buffer.alloc(12, 1))).to.throw(
+                /authenticate/i,
+            );
+            expect(
+                () =>
+                    new XiaomiAdvertisement(
+                        Buffer.from('5850aa0109665544332211a9baffd60102039aa81257', 'hex'),
+                        mac,
+                        key,
+                    ),
+            ).to.throw(/no valid mibeacon bindkey/i);
+        });
+    });
+});
