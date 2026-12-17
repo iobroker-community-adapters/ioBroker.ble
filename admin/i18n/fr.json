@@ -31,6 +31,8 @@
 	"Bindkey": "Bindkey",
 	"Enter a valid Bluetooth MAC address.": "Saisissez une adresse MAC Bluetooth valide.",
 	"Enter a 32-digit hexadecimal bindkey.": "Saisissez un bindkey hexadécimal de 32 chiffres.",
+	"BTHome bindkeys": "Clés de liaison BTHome",
+	"Enter the MAC address and bindkey for each encrypted BTHome device.": "Saisissez l'adresse MAC et la clé de liaison de chaque appareil BTHome chiffré.",
 	"Monitored services": "Services surveillés",
 	"Service data UUIDs as HEX codes (e.g. fe95) or full UUIDs, comma separated. * monitors all services. The plugins add their services themselves.": "UUID des données de service en codes HEX (p. ex. fe95) ou UUID complets, séparés par des virgules. * surveille tous les services. Les plugins ajoutent eux-mêmes leurs services.",
 	"RSSI update interval [ms]": "Intervalle de mise à jour du RSSI [ms]",

@@ -66,4 +66,33 @@ describe('ruuvi-tag protocol (manufacturer data) => ', () => {
         // also for repeated tests
         plugin.isHandling(peripheral).should.be.true;
     });
+    it('decodes manufacturer-only packets without a serviceData property', () => {
+        const { serviceData: _serviceData, ...advertisement } = peripheral.advertisement as any;
+        const packet = { ...peripheral, advertisement } as any as Peripheral;
+        plugin.isHandling(packet).should.be.true;
+        const context = plugin.createContext(packet)!;
+        context.should.include({ dataFormat: 3, humidity: 44 });
+    });
+
+    it('accepts a valid frame immediately after an empty frame from the same device', () => {
+        const packet = { ...peripheral, id: 'initially-empty', advertisement: {} } as any as Peripheral;
+        plugin.isHandling(packet).should.be.false;
+        plugin.isHandling({ ...peripheral, id: packet.id }).should.be.true;
+    });
+
+    it('checks each frame even after the device has sent valid Ruuvi data', () => {
+        plugin.isHandling(peripheral).should.be.true;
+        for (const manufacturerData of [undefined, Buffer.from('4c000215', 'hex'), Buffer.from('990403', 'hex')]) {
+            const packet = {
+                ...peripheral,
+                advertisement: { serviceData: [], manufacturerData },
+            } as any as Peripheral;
+            plugin.isHandling(packet).should.be.false;
+        }
+        plugin.isHandling(peripheral).should.be.true;
+    });
+
+    it('asks for the manufacturer data of Ruuvi (0x0499) when scanning', () => {
+        plugin.manufacturerIds!.should.deep.equal([0x0499]);
+    });
 });

@@ -71,14 +71,26 @@ export function serviceUuidsOf(peripheral: PeripheralInfo): string[] {
  * Whether the scan of noble would deliver the peripheral for these services: like noble, it compares the
  * advertised service UUIDs and the UUIDs of the service data.
  *
+ * Devices that send only manufacturer data have neither, so the company identifiers the plugins read can be
+ * added: those peripherals match as well.
+ *
  * @param peripheral the peripheral
  * @param services the monitored services, empty for all
+ * @param manufacturerIds company identifiers of the manufacturer data to include as well
  */
-export function matchesServices(peripheral: PeripheralInfo, services: string[]): boolean {
+export function matchesServices(
+    peripheral: PeripheralInfo,
+    services: string[],
+    manufacturerIds: readonly number[] = [],
+): boolean {
     if (!services.length) {
         return true;
     }
-    return serviceUuidsOf(peripheral).some(uuid => services.includes(uuid));
+    if (serviceUuidsOf(peripheral).some(uuid => services.includes(uuid))) {
+        return true;
+    }
+    const manufacturerId = manufacturerIdOf(peripheral);
+    return manufacturerId !== undefined && manufacturerIds.includes(manufacturerId);
 }
 
 /**

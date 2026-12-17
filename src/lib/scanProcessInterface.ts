@@ -16,6 +16,8 @@ export type InboundMessage =
           /** Scan for other services from now on. An empty list scans for all devices */
           type: 'setServices';
           services: string[];
+          /** Company identifiers of manufacturer data to receive as well. Older scanners ignore it. */
+          manufacturerIds?: number[];
       };
 
 export type ScanMessage =
