@@ -75,6 +75,8 @@ const valueTransforms: Partial<Record<keyof typeof XiaomiEventIDs_Internal, Valu
     Button: (val, eventID) => ({ [`unknown (0x${eventID!.toString(16)})`]: val }),
     Temperature: val => ({ temperature: toSigned(val, 16) / 10 }),
     Humidity: val => ({ humidity: val / 10 }),
+    // Faulty sensor readings must not overwrite the last valid soil moisture
+    Moisture: val => (val >= 0 && val <= 100 ? { moisture: val } : {}),
     TemperatureAndHumidity: val => ({
         // the data is read in little-endian (reverse) order,
         // so val = 0xHHHHTTTT
