@@ -132,6 +132,12 @@
 							"description": "Mopeka Pro Check LPG tank sensors: level, temperature, battery"
 						},
 						{
+							"value": "magicswitchbot",
+							"label": "MagicSwitchBot",
+							"noTranslation": true,
+							"description": "MagicSwitchBot: battery, device password"
+						},
+						{
 							"value": "igrill",
 							"label": "Weber iGrill mini",
 							"noTranslation": true,

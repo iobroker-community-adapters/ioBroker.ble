@@ -20,6 +20,7 @@
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "Sensori RuuviTag: temperatura, umidità, pressione, movimento",
 	"Qingping temperature and humidity sensors (service data fdcd)": "Sensori di temperatura e umidità Qingping (dati di servizio fdcd)",
 	"Mopeka Pro Check LPG tank sensors: level, temperature, battery": "Sensori per serbatoi GPL Mopeka Pro Check: livello, temperatura, batteria",
+	"MagicSwitchBot: battery, device password": "MagicSwitchBot: batteria, password del dispositivo",
 	"Weber iGrill mini: discovery": "Weber iGrill mini: rilevamento",
 	"Eddystone beacons: UID, URL, TLM and EID frames": "Beacon Eddystone: frame UID, URL, TLM ed EID",
 	"SwitchBot Meter thermometers: temperature, humidity, battery": "Termometri SwitchBot Meter: temperatura, umidità, batteria",
