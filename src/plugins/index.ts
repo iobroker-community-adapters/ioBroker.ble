@@ -5,6 +5,7 @@ import type { Plugin } from './plugin';
 import qingping from './qingping';
 import ruuviTag from './ruuvi-tag';
 import magicSwitchBot from './magicswitchbot';
+import iGrill from './igrill';
 import miScale from './mi-scale';
 import switchbot from './switchbot';
 import eddystone from './eddystone';
@@ -15,6 +16,7 @@ export default [
     miFlora,
     ruuviTag,
     magicSwitchBot,
+    iGrill,
     miScale,
     switchbot,
     eddystone,
