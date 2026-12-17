@@ -20,6 +20,7 @@
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "Czujniki RuuviTag: temperatura, wilgotność, ciśnienie, ruch",
 	"Qingping temperature and humidity sensors (service data fdcd)": "Czujniki temperatury i wilgotności Qingping (dane usługi fdcd)",
 	"ATC1441 and PVVX custom thermometers: temperature, humidity, battery": "Termometry z formatem ATC1441 i PVVX Custom: temperatura, wilgotność, bateria",
+	"Weber iGrill mini: discovery": "Weber iGrill mini: wykrywanie",
 	"Eddystone beacons: UID, URL, TLM and EID frames": "Beacony Eddystone: ramki UID, URL, TLM i EID",
 	"SwitchBot Meter thermometers: temperature, humidity, battery": "Termometry SwitchBot Meter: temperatura, wilgotność, bateria",
 	"Xiaomi Mi Scale V1 and V2: weight": "Xiaomi Mi Scale V1 i V2: waga",

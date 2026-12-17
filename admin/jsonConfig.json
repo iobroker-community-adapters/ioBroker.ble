@@ -132,6 +132,12 @@
 							"description": "ATC1441 and PVVX custom thermometers: temperature, humidity, battery"
 						},
 						{
+							"value": "igrill",
+							"label": "Weber iGrill mini",
+							"noTranslation": true,
+							"description": "Weber iGrill mini: discovery"
+						},
+						{
 							"value": "xiaomi",
 							"label": "Xiaomi",
 							"noTranslation": true,
