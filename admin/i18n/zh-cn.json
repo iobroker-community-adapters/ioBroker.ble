@@ -20,6 +20,7 @@
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "RuuviTag 传感器：温度、湿度、气压、运动",
 	"Qingping temperature and humidity sensors (service data fdcd)": "青萍温湿度传感器（服务数据 fdcd）",
 	"Govee H5072 and H5075 thermometers: temperature, humidity, battery": "Govee H5072 和 H5075 温度计：温度、湿度、电池",
+	"MagicSwitchBot: battery, device password": "MagicSwitchBot：电池、设备密码",
 	"Weber iGrill mini: discovery": "Weber iGrill mini：设备发现",
 	"Eddystone beacons: UID, URL, TLM and EID frames": "Eddystone 信标：UID、URL、TLM 和 EID 帧",
 	"SwitchBot Meter thermometers: temperature, humidity, battery": "SwitchBot Meter 温度计：温度、湿度、电池",
