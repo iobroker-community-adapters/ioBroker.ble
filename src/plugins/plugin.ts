@@ -24,6 +24,27 @@ export interface PeripheralObjectStructure {
     states: StateObjectDefinition[];
 }
 
+/** An open GATT connection to a device, held by the ble-gateway adapter */
+export interface PluginGattConnection {
+    /** Calls onData for every notification of the characteristic */
+    subscribe(characteristic: string, onData: (data: Buffer) => void, service?: string): Promise<void>;
+    /** Writes to the characteristic, with response unless withoutResponse is true */
+    write(characteristic: string, data: Buffer, withoutResponse?: boolean, service?: string): Promise<void>;
+    disconnect(): Promise<void>;
+}
+
+/** What the adapter gives a plugin command */
+export interface PluginCommandContext {
+    /** Connects to the device through the ble-gateway adapter */
+    connect(address: string): Promise<PluginGattConnection>;
+}
+
+/**
+ * A command that can be sent to the adapter with sendTo. The answer is sent back to the caller,
+ * a thrown error as { error: message }.
+ */
+export type PluginCommand = (message: Record<string, unknown>, context: PluginCommandContext) => Promise<unknown>;
+
 /** Defines the interface a plugin has to expose */
 export interface Plugin<TContext = any> {
     /** Name of the plugin */
@@ -39,6 +60,8 @@ export interface Plugin<TContext = any> {
      * them, and the manufacturer data of the scan response replaces the one of the advertisement.
      */
     separateScanResponses?: boolean;
+    /** Commands of the plugin that control devices, by the name used with sendTo */
+    commands?: Record<string, PluginCommand>;
 
     /** Determines whether this plugin is handling a peripheral or not */
     isHandling: (peripheral: PeripheralInfo) => boolean;

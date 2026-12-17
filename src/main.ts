@@ -41,7 +41,7 @@ import type { AdapterTimers } from './lib/timers';
 import { bluetoothControllerUsers, registerUsedResource } from './lib/usedResources';
 // Load all registered plugins
 import plugins from './plugins';
-import type { Plugin } from './plugins/plugin';
+import type { Plugin, PluginCommand } from './plugins/plugin';
 
 /**
  * Where the advertisements come from. "none": no source of its own, only what other adapters and apps
@@ -266,14 +266,63 @@ const adapter = utils.adapter({
             case GATEWAY_ADVERTISEMENTS:
                 receivePushedAdvertisements(obj);
                 return;
-            default:
+            default: {
+                const command = findPluginCommand(obj.command);
+                if (command) {
+                    void runPluginCommand(obj, command);
+                    return;
+                }
                 if (obj.callback) {
                     adapter.sendTo(obj.from, obj.command, { error: 'Unknown command!' }, obj.callback);
                 }
                 return;
+            }
         }
     },
 });
+
+/**
+ * The command of an enabled plugin with this name
+ *
+ * @param name the command of the message
+ */
+function findPluginCommand(name: string): PluginCommand | undefined {
+    for (const plugin of enabledPlugins ?? []) {
+        const command = plugin.commands?.[name];
+        if (command) {
+            return command;
+        }
+    }
+}
+
+/**
+ * Runs a device command of a plugin and answers the caller with its result or { error }
+ *
+ * @param obj the message
+ * @param command the command of the plugin
+ */
+async function runPluginCommand(obj: ioBroker.Message, command: PluginCommand): Promise<void> {
+    let answer: unknown;
+    try {
+        if (obj.message == null || typeof obj.message !== 'object' || Array.isArray(obj.message)) {
+            throw new Error('The message must be an object');
+        }
+        const client = gatewayClient;
+        if (!client) {
+            throw new Error('Device commands need the Bluetooth source "Shared with other adapters (ble-gateway)"');
+        }
+        const result = await command(obj.message as Record<string, unknown>, {
+            connect: address => client.gattConnect(address),
+        });
+        answer = { result: result ?? null };
+    } catch (e) {
+        adapter.log.warn(`${obj.command} failed: ${(e as Error).message}`);
+        answer = { error: (e as Error).message };
+    }
+    if (obj.callback) {
+        adapter.sendTo(obj.from, obj.command, answer, obj.callback);
+    }
+}
 
 /** The timer functions of the adapter: js-controller clears them when the adapter stops */
 const timers: AdapterTimers = {
