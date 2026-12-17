@@ -292,6 +292,12 @@ function maybeStartServer(): Promise<void> {
 async function loadNoble(): Promise<void> {
     // load noble driver with the correct device selected
     process.env.NOBLE_HCI_DEVICE_ID = argv.hciDevice.toString();
+    if (argv.manufacturerIds.length > 0) {
+        // A scan response can overwrite a matching manufacturer block before noble emits its combined
+        // discovery (e.g. an iBeacon block replacing the measurement of a Govee thermometer).
+        // Filter the individual reports instead.
+        process.env.NOBLE_REPORT_ALL_HCI_EVENTS ??= '1';
+    }
     try {
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         noble = require('@stoprocent/noble');
