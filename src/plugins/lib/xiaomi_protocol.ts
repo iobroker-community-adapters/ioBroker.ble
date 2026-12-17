@@ -20,7 +20,12 @@ export enum CapabilityFlags {
     IO = (1 << 3) | (1 << 4),
 }
 
+const YEELIGHT_DIMMER = 0x03b6;
+/** Appended to the 12-byte bindkey of Yeelight dimmers sending MiBeacon v5 frames */
+const YEELIGHT_V5_KEY_SUFFIX = Buffer.from('ffffffff', 'hex');
+
 export enum XiaomiEventIDs_Internal {
+    Button = 0x1001, // only decoded for the Yeelight dimmers
     Temperature = 0x1004, // temp = value / 10
     KettleStatusAndTemperature = 0x1005, // 1 byte status, 1 byte temperature
     Humidity = 0x1006, // humidity = value / 10
@@ -43,11 +48,13 @@ export type XiaomiEventIDs =
     | 'battery'
     | 'kettleStatus'
     | 'switch'
-    | 'consumable';
+    | 'consumable'
+    | 'dimmerSteps';
 
 export type XiaomiEvent = Partial<Record<XiaomiEventIDs, number | boolean>> & {
     contactOpen?: boolean;
     doorLeftOpen?: boolean;
+    dimmerAction?: string;
 };
 type ValueTransform = (val: number, eventID?: XiaomiEventIDs_Internal, length?: number) => XiaomiEvent;
 
@@ -64,6 +71,8 @@ const valueTransforms: Partial<Record<keyof typeof XiaomiEventIDs_Internal, Valu
         return { [`unknown (0x${eventID!.toString(16)})`]: val };
     },
     // TODO: find a nicer way to specify the bit size of temperature - this information exists in the packet!
+    // keep the raw value for products without a dedicated decoder
+    Button: (val, eventID) => ({ [`unknown (0x${eventID!.toString(16)})`]: val }),
     Temperature: val => ({ temperature: toSigned(val, 16) / 10 }),
     Humidity: val => ({ humidity: val / 10 }),
     // Faulty sensor readings must not overwrite the last valid soil moisture
@@ -155,7 +164,7 @@ export class XiaomiAdvertisement {
             return;
         }
         if (!this._isEncrypted) {
-            this._event = readEvent(data, offset).event;
+            this._event = readEvent(data, offset, this._productID).event;
             return;
         }
 
@@ -171,18 +180,22 @@ export class XiaomiAdvertisement {
         if (mac == undefined || !/^[0-9a-f]{12}$/.test(mac) || (validAddress && validAddress !== mac)) {
             throw new Error('Invalid MAC address for encrypted MiBeacon');
         }
-        const key = findBindkey?.(mac);
+        let key = findBindkey?.(mac);
+        if (this._productID === YEELIGHT_DIMMER && this._version === 5 && key?.length === 12) {
+            // Newer dimmers show a 12-byte bindkey but use AES-CCM with four trailing FF bytes in v5 frames
+            key = Buffer.concat([key, YEELIGHT_V5_KEY_SUFFIX]);
+        }
         if (!key || key.length !== (legacy ? 12 : 16)) {
             throw new Error('No valid MiBeacon bindkey is configured');
         }
         if (legacy) {
-            this._event = readLegacyMeasurements(decryptLegacy(data, offset, mac, key));
+            this._event = readLegacyMeasurements(decryptLegacy(data, offset, mac, key), this._productID);
             return;
         }
         const payload = decryptEvents(data, offset, mac, key);
         const events: XiaomiEvent = {};
         for (let cursor = 0; cursor < payload.length;) {
-            const { event, end } = readEvent(payload, cursor);
+            const { event, end } = readEvent(payload, cursor, this._productID);
             Object.assign(events, event);
             cursor = end;
         }
@@ -276,7 +289,7 @@ export class XiaomiAdvertisement {
 }
 
 /** Reads the event (ID, length, value) at the offset and translates it */
-function readEvent(data: Buffer, offset: number): { event: XiaomiEvent; end: number } {
+function readEvent(data: Buffer, offset: number, productID: number): { event: XiaomiEvent; end: number } {
     if (offset + 3 > data.length) {
         throw new Error('Truncated MiBeacon event');
     }
@@ -286,12 +299,54 @@ function readEvent(data: Buffer, offset: number): { event: XiaomiEvent; end: num
         throw new Error('Truncated MiBeacon event');
     }
     const bytes = data.subarray(offset + 3, end);
+    if (id === XiaomiEventIDs_Internal.Button && productID === YEELIGHT_DIMMER) {
+        return { event: readDimmerAction(bytes), end };
+    }
     const value = parseNumberLE(bytes);
     const name = XiaomiEventIDs_Internal[id] as keyof typeof XiaomiEventIDs_Internal;
     return {
         event: (valueTransforms[name] ?? valueTransforms.default)(value, id, bytes.length),
         end,
     };
+}
+
+/** Decodes the button event (button, value, press type) of the Yeelight YLKG07YL / YLKG08YL dimmers */
+function readDimmerAction(data: Buffer): XiaomiEvent {
+    if (data.length !== 3) {
+        return {};
+    }
+    const [button, value, press] = data;
+    switch (press) {
+        case 0:
+            return { dimmerAction: 'single press' };
+        case 1:
+            return { dimmerAction: 'double press' };
+        case 2:
+            return { dimmerAction: 'long press' };
+        case 3:
+            if (button === 0 || button === 1) {
+                return { dimmerAction: button === 0 ? 'short press' : 'long press', dimmerSteps: value };
+            }
+            return {};
+        case 4: {
+            const movement = button || value;
+            if (movement === 0) {
+                return {};
+            }
+            const left = movement > 127;
+            const direction = left ? 'rotate left' : 'rotate right';
+            return {
+                dimmerAction: button === 0 ? direction : `${direction} (pressed)`,
+                dimmerSteps: left ? 256 - movement : movement,
+            };
+        }
+        case 5:
+            return { dimmerAction: 'short press' };
+        case 6:
+            return { dimmerAction: 'long press' };
+        default:
+            return {};
+    }
 }
 
 const legacyMeasurementLengths: Partial<Record<XiaomiEventIDs_Internal, number>> = {
@@ -302,18 +357,19 @@ const legacyMeasurementLengths: Partial<Record<XiaomiEventIDs_Internal, number>>
 };
 
 /** Reads the measurements of a legacy frame: only temperature, humidity and battery, within their normal ranges */
-function readLegacyMeasurements(payload: Buffer): XiaomiEvent {
+function readLegacyMeasurements(payload: Buffer, productID: number): XiaomiEvent {
     const events: XiaomiEvent = {};
     for (let offset = 0; offset < payload.length;) {
         if (payload.length - offset < 3) {
             throw new Error('Truncated legacy MiBeacon measurement');
         }
         const id = payload.readUInt16LE(offset) as XiaomiEventIDs_Internal;
-        const length = legacyMeasurementLengths[id];
+        const length =
+            id === XiaomiEventIDs_Internal.Button && productID === YEELIGHT_DIMMER ? 3 : legacyMeasurementLengths[id];
         if (length == null || payload[offset + 2] !== length || offset + 3 + length > payload.length) {
             throw new Error('Invalid legacy MiBeacon measurement');
         }
-        const { event, end } = readEvent(payload, offset);
+        const { event, end } = readEvent(payload, offset, productID);
         const { temperature, humidity, battery } = event as Record<
             'temperature' | 'humidity' | 'battery',
             number | undefined
@@ -321,7 +377,8 @@ function readLegacyMeasurements(payload: Buffer): XiaomiEvent {
         if (
             (temperature != null && (temperature < -40 || temperature > 85)) ||
             (humidity != null && humidity > 100) ||
-            (battery != null && battery > 100)
+            (battery != null && battery > 100) ||
+            (id === XiaomiEventIDs_Internal.Button && event.dimmerAction == null)
         ) {
             throw new Error('Legacy MiBeacon measurement outside its range');
         }
