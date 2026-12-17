@@ -66,9 +66,9 @@ function parseAdvertisementEvent(data: Buffer, address: string): XiaomiEvent | u
     return advertisement.event;
 }
 
-// remember tested peripherals by their MAC address for 1h
+// Remember devices that sent a valid event for 1h
 const testValidity = 1000 * 3600;
-const testedPeripherals = new Map<string, { timestamp: number; result: boolean }>();
+const recognizedPeripherals = new Map<string, number>();
 
 const plugin: Plugin<XiaomiContext> = {
     name: 'Xiaomi',
@@ -86,25 +86,24 @@ const plugin: Plugin<XiaomiContext> = {
         }
 
         const mac = p.address.toLowerCase();
-        const cached = testedPeripherals.get(mac);
-        if (cached && cached.timestamp >= Date.now() - testValidity) {
-            // we have a recent test result, return it
-            return cached.result;
+        const cached = recognizedPeripherals.get(mac);
+        if (cached != undefined && cached >= Date.now() - testValidity) {
+            // this device sent a valid event recently
+            return true;
         }
 
-        // Try to parse advertisement data as a XiaomiEvent to see if this
-        // is for us
-        let ret = false;
-        // (a receiver may deliver several frames of the service, a valid one can follow an incomplete one)
-        ret = p.advertisement.serviceData.some(
+        // Try to parse advertisement data as a XiaomiEvent to see if this is for us.
+        // A status or incomplete frame can precede an event from the same device, so only a success is
+        // remembered. A receiver may also deliver several frames of the service.
+        const recognized = p.advertisement.serviceData.some(
             ({ uuid, data }) => uuid === 'fe95' && parseAdvertisementEvent(data, p.address) != undefined,
         );
-        // store the test result
-        testedPeripherals.set(mac, {
-            timestamp: Date.now(),
-            result: ret,
-        });
-        return ret;
+        if (!recognized) {
+            recognizedPeripherals.delete(mac);
+            return false;
+        }
+        recognizedPeripherals.set(mac, Date.now());
+        return true;
     },
 
     createContext: (peripheral: PeripheralInfo) => {
