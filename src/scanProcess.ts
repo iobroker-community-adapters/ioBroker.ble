@@ -32,6 +32,11 @@ const argv = yargs(process.argv.slice(2))
             desc: 'Company identifiers of manufacturer data to scan for in addition to the services',
             default: [],
         },
+        separateScanResponses: {
+            type: 'boolean',
+            desc: 'Report advertisements and scan responses separately instead of merging them',
+            default: false,
+        },
         listenInterface: {
             alias: '-i',
             type: 'string',
@@ -125,6 +130,9 @@ function handleMessage(msg: InboundMessage): void {
             stopScanning();
             break;
         case 'setServices':
+            if (typeof msg.separateScanResponses === 'boolean') {
+                setSeparateScanResponses(msg.separateScanResponses);
+            }
             void setServices(
                 Array.isArray(msg.services) ? msg.services.map(String) : [],
                 Array.isArray(msg.manufacturerIds) ? msg.manufacturerIds.map(Number) : [],
@@ -289,15 +297,31 @@ function maybeStartServer(): Promise<void> {
     });
 }
 
+/** The value of NOBLE_REPORT_ALL_HCI_EVENTS the process was started with, e.g. set by the user */
+const reportAllHciEventsOfEnvironment = process.env.NOBLE_REPORT_ALL_HCI_EVENTS;
+
+/**
+ * noble merges an advertisement with its scan response and reports them together. The manufacturer data of the
+ * scan response replaces the one of the advertisement then (e.g. an iBeacon block replacing the measurement of a
+ * Govee thermometer). With NOBLE_REPORT_ALL_HCI_EVENTS, which the HCI driver reads for every report, both are
+ * reported separately.
+ *
+ * @param on whether a plugin needs the reports separately
+ */
+function setSeparateScanResponses(on: boolean): void {
+    if (on) {
+        process.env.NOBLE_REPORT_ALL_HCI_EVENTS = '1';
+    } else if (reportAllHciEventsOfEnvironment === undefined) {
+        delete process.env.NOBLE_REPORT_ALL_HCI_EVENTS;
+    } else {
+        process.env.NOBLE_REPORT_ALL_HCI_EVENTS = reportAllHciEventsOfEnvironment;
+    }
+}
+
 async function loadNoble(): Promise<void> {
     // load noble driver with the correct device selected
     process.env.NOBLE_HCI_DEVICE_ID = argv.hciDevice.toString();
-    if (argv.manufacturerIds.length > 0) {
-        // A scan response can overwrite a matching manufacturer block before noble emits its combined
-        // discovery (e.g. an iBeacon block replacing the measurement of a Govee thermometer).
-        // Filter the individual reports instead.
-        process.env.NOBLE_REPORT_ALL_HCI_EVENTS ??= '1';
-    }
+    setSeparateScanResponses(argv.separateScanResponses);
     try {
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         noble = require('@stoprocent/noble');

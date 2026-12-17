@@ -90,7 +90,7 @@ If you have any device transmitting specially encoded information via advertisem
 * `"bthome"`: Sensors using the [BTHome](https://bthome.io) protocol. For now this is limited to the `v2` revision of the protocol and does not support encrypted packets.
 * `"qingping"`: Qingping temperature and humidity sensors that broadcast their values as service data with the UUID `fdcd` (temperature, humidity, battery).
 
-For a Govee H5072 or H5075, select the plugin `govee`. The thermometers send their measurement as manufacturer data with the company identifier `0xec88`, followed by an Apple iBeacon block that has no sensor values. The plugin asks for that manufacturer data explicitly. During a local scan with such a request, noble reports advertisements and scan responses separately, so the iBeacon scan response cannot replace the measurement. Scanners that deliver only the last manufacturer block (e.g. some other Bluetooth backends) cannot provide the measurement.
+For a Govee H5072 or H5075, select the plugin `govee`. The thermometers send their measurement as manufacturer data with the company identifier `0xec88`, followed by an Apple iBeacon block that has no sensor values. The plugin asks for that manufacturer data explicitly. While the plugin is enabled, the scan reports the advertisements and scan responses of all devices separately (`NOBLE_REPORT_ALL_HCI_EVENTS` of noble), also when all services are monitored, so the iBeacon scan response cannot replace the measurement. A scan server on another computer needs an up-to-date `blerp.js` for this. Scanners that deliver only the last manufacturer block (e.g. some other Bluetooth backends) cannot provide the measurement.
 With the pvvx firmware, choose **ATC1441** or **PVVX (Custom)** in the firmware settings and select the plugin `atc`. These formats carry temperature, humidity and battery in the same packet. The scanner must expose the Bluetooth MAC address and forward the service data `181a`. The plugin `xiaomi` stays available for the MiBeacon mode, where a battery packet can arrive separately from temperature and humidity.
 
 #### Encrypted Xiaomi MiBeacon devices
@@ -125,8 +125,8 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
-- (SimonFischer04) Added the plugin `govee` for the Govee thermometers H5072 and H5075 (temperature, humidity, battery); a local scan now keeps their manufacturer data when a scan response with iBeacon data follows (#862)
-- (SimonFischer04) Xiaomi: a status-only or incomplete frame no longer hides the following measurements of the same device for an hour, e.g. the MiBeacon mode of the pvvx firmware (#750)
+- (SimonFischer04) Added the plugin `govee` for the Govee thermometers H5072 and H5075 (temperature, humidity, battery); while the plugin is enabled, the scan reports advertisements and scan responses separately, so their manufacturer data is kept when a scan response with iBeacon data follows (#862)
+- (SimonFischer04) Xiaomi: a status-only or incomplete frame no longer hides the following measurements of the same device for an hour, e.g. the MiBeacon mode of the pvvx firmware; a device stays recognized for an hour after its last valid event (#750)
 - (SimonFischer04) Added the plugin `atc` for thermometers with the ATC1441 or PVVX Custom format of the pvvx firmware (temperature, humidity, battery, battery voltage) (#750)
 - (SimonFischer04) Added the plugin `magicswitchbot` for MagicSwitchBot devices: battery level and password status from the advertisements (#533)
 - (SimonFischer04) Xiaomi: button and rotation events of the Yeelight YLKG07YL and YLKG08YL dimmers (`dimmerAction`, `dimmerSteps`), including short 24-digit bindkeys for MiBeacon v5 (#52)

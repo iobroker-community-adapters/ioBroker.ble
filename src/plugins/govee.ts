@@ -38,6 +38,25 @@ function readThermometer(peripheral: PeripheralInfo): ThermometerReading | undef
     return Object.keys(reading).length ? reading : undefined;
 }
 
+/**
+ * Whether this is the scan response of a Govee thermometer: it carries an Apple iBeacon block without values.
+ * The plugin takes it, so that the default plugin does not store the iBeacon block for the thermometer.
+ *
+ * @param peripheral the peripheral
+ */
+function isScanResponse(peripheral: PeripheralInfo): boolean {
+    const data = peripheral.advertisement?.manufacturerData;
+    return (
+        Buffer.isBuffer(data) &&
+        data.length >= iBeaconHeader.length &&
+        data.subarray(0, iBeaconHeader.length).equals(iBeaconHeader) &&
+        (peripheral.advertisement.serviceUuids ?? []).some(uuid => {
+            const normalized = String(uuid).replace(/-/g, '').toLowerCase();
+            return normalized === 'ec88' || normalized === '0000ec8800001000800000805f9b34fb';
+        })
+    );
+}
+
 const stateDefinitions = {
     temperature: { name: 'Temperature', role: 'value.temperature', unit: '°C' },
     humidity: { name: 'Relative humidity', role: 'value.humidity', unit: '%' },
@@ -49,21 +68,24 @@ const plugin: Plugin<ThermometerReading> = {
     description: 'Govee H5072 and H5075 thermometers',
     advertisedServices: ['ec88'],
     manufacturerIds: [companyId],
-    isHandling: peripheral => readThermometer(peripheral) != null,
+    // The scan response with the iBeacon block would replace the measurement
+    separateScanResponses: true,
+    isHandling: peripheral => readThermometer(peripheral) != null || isScanResponse(peripheral),
     createContext: readThermometer,
-    defineObjects: reading => ({
-        device: {},
-        channels: undefined,
-        states: (Object.keys(reading) as (keyof ThermometerReading)[]).map(id => ({
-            id,
-            common: {
-                ...stateDefinitions[id],
-                type: 'number',
-                read: true,
-                write: false,
-            },
-        })),
-    }),
+    defineObjects: reading =>
+        reading && {
+            device: {},
+            channels: undefined,
+            states: (Object.keys(reading) as (keyof ThermometerReading)[]).map(id => ({
+                id,
+                common: {
+                    ...stateDefinitions[id],
+                    type: 'number',
+                    read: true,
+                    write: false,
+                },
+            })),
+        },
     getValues: reading => reading,
 };
 
