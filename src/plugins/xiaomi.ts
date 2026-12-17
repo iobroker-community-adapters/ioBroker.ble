@@ -66,7 +66,7 @@ function parseAdvertisementEvent(data: Buffer, address: string): XiaomiEvent | u
     return advertisement.event;
 }
 
-// Remember devices that sent a valid event for 1h
+// Remember devices that sent a valid event for 1h, counted from their last valid event
 const testValidity = 1000 * 3600;
 const recognizedPeripherals = new Map<string, number>();
 
@@ -119,6 +119,10 @@ const plugin: Plugin<XiaomiContext> = {
             if (event != undefined) {
                 Object.assign((merged ??= {}), event);
             }
+        }
+        if (merged && peripheral.address) {
+            // Still recognized: a status frame after the hour must not go to the default plugin
+            recognizedPeripherals.set(peripheral.address.toLowerCase(), Date.now());
         }
         return merged && { event: merged };
     },

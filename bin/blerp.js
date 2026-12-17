@@ -86,6 +86,32 @@ function pick(obj, keys) {
   return ret;
 }
 
+// src/lib/nearby.ts
+function serviceUuidsOf(peripheral) {
+  const uuids = /* @__PURE__ */ new Set();
+  for (const uuid of peripheral.advertisement?.serviceUuids ?? []) {
+    uuids.add(String(uuid).toLowerCase());
+  }
+  for (const entry of peripheral.advertisement?.serviceData ?? []) {
+    uuids.add(String(entry.uuid).toLowerCase());
+  }
+  return [...uuids];
+}
+function matchesServices(peripheral, services, manufacturerIds = []) {
+  if (!services.length) {
+    return true;
+  }
+  if (serviceUuidsOf(peripheral).some((uuid) => services.includes(uuid))) {
+    return true;
+  }
+  const manufacturerId = manufacturerIdOf(peripheral);
+  return manufacturerId !== void 0 && manufacturerIds.includes(manufacturerId);
+}
+function manufacturerIdOf(peripheral) {
+  const data = peripheral.advertisement?.manufacturerData;
+  return Buffer.isBuffer(data) && data.length >= 2 ? data.readUInt16LE(0) : void 0;
+}
+
 // node_modules/yargs/lib/platform-shims/esm.mjs
 var import_assert = require("assert");
 
@@ -5712,6 +5738,17 @@ var argv = yargs_default(process.argv.slice(2)).env("IOB_BLE").strict().usage("i
     desc: "Which BLE services to scan for",
     default: []
   },
+  manufacturerIds: {
+    type: "number",
+    array: true,
+    desc: "Company identifiers of manufacturer data to scan for in addition to the services",
+    default: []
+  },
+  separateScanResponses: {
+    type: "boolean",
+    desc: "Report advertisements and scan responses separately instead of merging them",
+    default: false
+  },
   listenInterface: {
     alias: "-i",
     type: "string",
@@ -5727,6 +5764,7 @@ var argv = yargs_default(process.argv.slice(2)).env("IOB_BLE").strict().usage("i
 var noble;
 var server;
 var scanServices = argv.services;
+var scanManufacturerIds = argv.manufacturerIds;
 var clients = /* @__PURE__ */ new Set();
 function sendAsync(message, sendHandle, swallowErrors = true) {
   if (process.send) {
@@ -5792,7 +5830,13 @@ function handleMessage(msg) {
       stopScanning();
       break;
     case "setServices":
-      void setServices(Array.isArray(msg.services) ? msg.services.map(String) : []);
+      if (typeof msg.separateScanResponses === "boolean") {
+        setSeparateScanResponses(msg.separateScanResponses);
+      }
+      void setServices(
+        Array.isArray(msg.services) ? msg.services.map(String) : [],
+        Array.isArray(msg.manufacturerIds) ? msg.manufacturerIds.map(Number) : []
+      );
       break;
   }
 }
@@ -5813,6 +5857,9 @@ function onDiscover(peripheral) {
   if (peripheral == void 0) {
     return;
   }
+  if (scanManufacturerIds.length > 0 && !matchesServices(serializePeripheral(peripheral), scanServices, scanManufacturerIds)) {
+    return;
+  }
   void sendAsync({
     type: "discover",
     peripheral: serializePeripheral(peripheral)
@@ -5829,20 +5876,24 @@ async function startScanning() {
     message: scanServices.length ? `starting scan for services ${JSON.stringify(scanServices)}` : "starting scan for all devices"
   });
   noble.on("discover", onDiscover);
-  await noble.startScanningAsync(scanServices, true);
+  await noble.startScanningAsync(scanFilter(), true);
   isScanning = true;
 }
-async function setServices(services) {
-  if (JSON.stringify(services) === JSON.stringify(scanServices)) {
+function scanFilter() {
+  return scanManufacturerIds.length > 0 ? [] : scanServices;
+}
+async function setServices(services, manufacturerIds) {
+  if (JSON.stringify(services) === JSON.stringify(scanServices) && JSON.stringify(manufacturerIds) === JSON.stringify(scanManufacturerIds)) {
     return;
   }
   scanServices = services;
+  scanManufacturerIds = manufacturerIds;
   if (!isScanning) {
     return;
   }
   try {
     await noble.stopScanningAsync();
-    await noble.startScanningAsync(scanServices, true);
+    await noble.startScanningAsync(scanFilter(), true);
     await sendAsync({
       type: "log",
       level: "debug",
@@ -5911,8 +5962,19 @@ function maybeStartServer() {
     );
   });
 }
+var reportAllHciEventsOfEnvironment = process.env.NOBLE_REPORT_ALL_HCI_EVENTS;
+function setSeparateScanResponses(on) {
+  if (on) {
+    process.env.NOBLE_REPORT_ALL_HCI_EVENTS = "1";
+  } else if (reportAllHciEventsOfEnvironment === void 0) {
+    delete process.env.NOBLE_REPORT_ALL_HCI_EVENTS;
+  } else {
+    process.env.NOBLE_REPORT_ALL_HCI_EVENTS = reportAllHciEventsOfEnvironment;
+  }
+}
 async function loadNoble() {
   process.env.NOBLE_HCI_DEVICE_ID = argv.hciDevice.toString();
+  setSeparateScanResponses(argv.separateScanResponses);
   try {
     noble = require("@stoprocent/noble");
     if (typeof noble.on !== "function") {

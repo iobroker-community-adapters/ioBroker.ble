@@ -18,6 +18,8 @@ export type InboundMessage =
           services: string[];
           /** Company identifiers of manufacturer data to receive as well. Older scanners ignore it. */
           manufacturerIds?: number[];
+          /** Report advertisements and scan responses separately. Older scanners ignore it. */
+          separateScanResponses?: boolean;
       };
 
 export type ScanMessage =

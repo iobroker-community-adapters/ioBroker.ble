@@ -83,6 +83,7 @@ If you have any device transmitting specially encoded information via advertisem
 * `"eddystone"`: [Eddystone](https://github.com/google/eddystone) beacons (service data `feaa`): UID, URL, unencrypted TLM and EID frames.
 * `"switchbot"`: SwitchBot Meter-family temperature, humidity, and battery advertisements (`fd3d` or `0d00`).
 * `"mi-scale"`: Xiaomi Mi Scale V1 and V2 (service data `181d` and `181b`): weight and whether the value is stabilized.
+* `"mopeka"`: Mopeka Pro Check LPG tank sensors (standard sensor type `0x03`).
 * `"govee"`: Govee H5072 and H5075 thermometers (temperature, humidity, battery) from the manufacturer data `ec88`.
 * `"atc"`: Temperature, humidity, battery level and voltage from unencrypted ATC1441 and PVVX Custom advertisements (`181a`).
 * `"magicswitchbot"`: Battery level and password status from MagicSwitchBot advertisements (manufacturer data, company identifier `0x0502`). Switching the device is not supported.
@@ -90,7 +91,12 @@ If you have any device transmitting specially encoded information via advertisem
 * `"bthome"`: Sensors using the [BTHome](https://bthome.io) protocol. For now this is limited to the `v2` revision of the protocol and does not support encrypted packets.
 * `"qingping"`: Qingping temperature and humidity sensors that broadcast their values as service data with the UUID `fdcd` (temperature, humidity, battery).
 
-For a Govee H5072 or H5075, select the plugin `govee`. The thermometers send their measurement as manufacturer data with the company identifier `0xec88`, followed by an Apple iBeacon block that has no sensor values. The plugin asks for that manufacturer data explicitly. During a local scan with such a request, noble reports advertisements and scan responses separately, so the iBeacon scan response cannot replace the measurement. Scanners that deliver only the last manufacturer block (e.g. some other Bluetooth backends) cannot provide the measurement.
+For Mopeka, select the plugin `mopeka` and switch on **Accept new devices** while the sensor is discovered. The sensor sends manufacturer data only; the plugin asks for it explicitly, so it is received although the services are filtered. Many other devices use the same company identifier (`0x0059`, Nordic Semiconductor); they are not recorded, because a device that passes the filter only through its manufacturer data is recorded only by a plugin that understands it. With a scan server on another computer, `blerp.js` must be up to date for this.
+
+The plugin creates `levelRaw` (uncalibrated ultrasonic reading), `temperature` (°C), `batteryVoltage` (V), `battery` (CR2032 estimate) and `readingQuality` (0: no valid echo, 1: low, 2: medium, 3: high). A reading with quality 0 clears the raw level to `null`; battery and temperature still update. Converting the raw reading to fill percentage, volume or weight requires calibration for the tank and its contents. The standard Pro Check layout is verified against [ESPHome](https://github.com/esphome/esphome/blob/dev/esphome/components/mopeka_pro_check/mopeka_pro_check.cpp) and [mopeka-iot-ble](https://github.com/Bluetooth-Devices/mopeka-iot-ble/blob/main/src/mopeka_iot_ble/parser.py). Other Mopeka sensor types are not handled by this plugin.
+
+For a Govee H5072 or H5075, select the plugin `govee`. The thermometers send their measurement as manufacturer data with the company identifier `0xec88`, followed by an Apple iBeacon block that has no sensor values. The plugin asks for that manufacturer data explicitly. While the plugin is enabled, the scan reports the advertisements and scan responses of all devices separately (`NOBLE_REPORT_ALL_HCI_EVENTS` of noble), also when all services are monitored, so the iBeacon scan response cannot replace the measurement. A scan server on another computer needs an up-to-date `blerp.js` for this. Scanners that deliver only the last manufacturer block (e.g. some other Bluetooth backends) cannot provide the measurement.
+
 With the pvvx firmware, choose **ATC1441** or **PVVX (Custom)** in the firmware settings and select the plugin `atc`. These formats carry temperature, humidity and battery in the same packet. The scanner must expose the Bluetooth MAC address and forward the service data `181a`. The plugin `xiaomi` stays available for the MiBeacon mode, where a battery packet can arrive separately from temperature and humidity.
 
 #### Encrypted Xiaomi MiBeacon devices
@@ -128,6 +134,10 @@ This adapter would not have been possible without the great work of @AlCalzone (
 - (SimonFischer04) Xiaomi: soil moisture values above 100 % (faulty readings of the Flower Care) are ignored and no longer overwrite the last valid value (#395)
 - (SimonFischer04) Added the plugin `govee` for the Govee thermometers H5072 and H5075 (temperature, humidity, battery); a local scan now keeps their manufacturer data when a scan response with iBeacon data follows (#862)
 - (SimonFischer04) Xiaomi: a status-only or incomplete frame no longer hides the following measurements of the same device for an hour, e.g. the MiBeacon mode of the pvvx firmware (#750)
+- (GermanBluefox) A device that passes the service filter only through its manufacturer data is recorded only by a plugin that understands it, not as raw data by the default plugin
+- (SimonFischer04) Added the plugin `mopeka` for Mopeka Pro Check LPG tank sensors (raw level, temperature, battery) (#890)
+- (SimonFischer04) Added the plugin `govee` for the Govee thermometers H5072 and H5075 (temperature, humidity, battery); while the plugin is enabled, the scan reports advertisements and scan responses separately, so their manufacturer data is kept when a scan response with iBeacon data follows (#862)
+- (SimonFischer04) Xiaomi: a status-only or incomplete frame no longer hides the following measurements of the same device for an hour, e.g. the MiBeacon mode of the pvvx firmware; a device stays recognized for an hour after its last valid event (#750)
 - (SimonFischer04) Added the plugin `atc` for thermometers with the ATC1441 or PVVX Custom format of the pvvx firmware (temperature, humidity, battery, battery voltage) (#750)
 - (SimonFischer04) Added the plugin `magicswitchbot` for MagicSwitchBot devices: battery level and password status from the advertisements (#533)
 - (SimonFischer04) Xiaomi: button and rotation events of the Yeelight YLKG07YL and YLKG08YL dimmers (`dimmerAction`, `dimmerSteps`), including short 24-digit bindkeys for MiBeacon v5 (#52)

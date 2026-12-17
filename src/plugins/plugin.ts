@@ -34,6 +34,11 @@ export interface Plugin<TContext = any> {
     advertisedServices: string[];
     /** Bluetooth company identifiers whose manufacturer data is wanted even if no monitored service is advertised */
     manufacturerIds?: number[];
+    /**
+     * Whether the local scan must report advertisements and scan responses separately. noble otherwise merges
+     * them, and the manufacturer data of the scan response replaces the one of the advertisement.
+     */
+    separateScanResponses?: boolean;
 
     /** Determines whether this plugin is handling a peripheral or not */
     isHandling: (peripheral: PeripheralInfo) => boolean;
