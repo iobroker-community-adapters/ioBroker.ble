@@ -126,6 +126,12 @@
 							"description": "Xiaomi Mi Scale V1 and V2: weight"
 						},
 						{
+							"value": "atc",
+							"label": "ATC1441 / PVVX",
+							"noTranslation": true,
+							"description": "ATC1441 and PVVX custom thermometers: temperature, humidity, battery"
+						},
+						{
 							"value": "magicswitchbot",
 							"label": "MagicSwitchBot",
 							"noTranslation": true,
