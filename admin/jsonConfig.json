@@ -126,6 +126,12 @@
 							"description": "Xiaomi Mi Scale V1 and V2: weight"
 						},
 						{
+							"value": "magicswitchbot",
+							"label": "MagicSwitchBot",
+							"noTranslation": true,
+							"description": "MagicSwitchBot: battery, device password"
+						},
+						{
 							"value": "igrill",
 							"label": "Weber iGrill mini",
 							"noTranslation": true,
