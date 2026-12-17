@@ -132,8 +132,6 @@ This adapter would not have been possible without the great work of @AlCalzone (
 -->
 ### __WORK IN PROGRESS__
 - (SimonFischer04) Xiaomi: soil moisture values above 100 % (faulty readings of the Flower Care) are ignored and no longer overwrite the last valid value (#395)
-- (SimonFischer04) Added the plugin `govee` for the Govee thermometers H5072 and H5075 (temperature, humidity, battery); a local scan now keeps their manufacturer data when a scan response with iBeacon data follows (#862)
-- (SimonFischer04) Xiaomi: a status-only or incomplete frame no longer hides the following measurements of the same device for an hour, e.g. the MiBeacon mode of the pvvx firmware (#750)
 - (GermanBluefox) A device that passes the service filter only through its manufacturer data is recorded only by a plugin that understands it, not as raw data by the default plugin
 - (SimonFischer04) Added the plugin `mopeka` for Mopeka Pro Check LPG tank sensors (raw level, temperature, battery) (#890)
 - (SimonFischer04) Added the plugin `govee` for the Govee thermometers H5072 and H5075 (temperature, humidity, battery); while the plugin is enabled, the scan reports advertisements and scan responses separately, so their manufacturer data is kept when a scan response with iBeacon data follows (#862)
