@@ -1,4 +1,8 @@
 # Older changes
+## 0.14.0 (2023-12-11)
+* **BREAKING:** Dropped support for Node.js 16 and below
+* Add support for the BTHome v2 protocol (unencrypted packets only)
+
 ## 0.13.4 (2023-07-06)
 * Very experimental support for scanning on a remote host (#793)
 * Another attempt at updating `noble`. Hopefully this version works now...

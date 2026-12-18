@@ -143,7 +143,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	Placeholder for next release:
 	### __WORK IN PROGRESS__
 -->
-### __WORK IN PROGRESS__
+### 1.3.0 (2026-12-18)
 - (SimonFischer04) Plugins can offer commands that control devices through ble-gateway; `magicswitchbot` switches the MagicSwitchBot (`runMagicSwitchBotAction`: on, off, push) (#533)
 
 ### 1.2.0 (2026-12-17)
@@ -196,10 +196,6 @@ This adapter would not have been possible without the great work of @AlCalzone (
 
 ### 0.14.1 (2025-02-09)
 * Fixed compatibility issues with newer OS and Node.js versions (#874)
-
-### 0.14.0 (2023-12-11)
-* **BREAKING:** Dropped support for Node.js 16 and below
-* Add support for the BTHome v2 protocol (unencrypted packets only)
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
