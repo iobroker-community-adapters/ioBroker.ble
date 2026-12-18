@@ -1,4 +1,5 @@
 import type { PeripheralInfo } from '../lib/scanProcessInterface';
+import { runMagicSwitchBotAction } from './lib/magicswitchbot_actions';
 import type { Plugin } from './plugin';
 
 const companyId = 0x0502;
@@ -62,6 +63,24 @@ const plugin: Plugin<BotReading> = {
         ],
     }),
     getValues: reading => ({ ...reading }),
+    commands: {
+        /** sendTo("ble.0", "runMagicSwitchBotAction", { address, action: "on" | "off" | "push", pin? }) */
+        runMagicSwitchBotAction: async (message, context) => {
+            const { address, action, pin } = message;
+            if (typeof address !== 'string' || !/^(?:[0-9a-f]{2}[:-]?){5}[0-9a-f]{2}$/i.test(address.trim())) {
+                throw new Error('address must be a Bluetooth MAC address');
+            }
+            if (action !== 'on' && action !== 'off' && action !== 'push') {
+                throw new Error('action must be on, off or push');
+            }
+            if (pin !== undefined && (typeof pin !== 'string' || !/^\d{6}$/.test(pin))) {
+                throw new Error('pin must be a six-digit string');
+            }
+            const mac = address.trim().replace(/[:-]/g, '').toLowerCase();
+            await runMagicSwitchBotAction(context, mac.match(/../g)!.join(':'), action, pin);
+            return { action };
+        },
+    },
 };
 
 export default plugin;

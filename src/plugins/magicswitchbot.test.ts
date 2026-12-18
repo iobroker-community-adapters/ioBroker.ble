@@ -35,3 +35,27 @@ describe('MagicSwitchBot advertisements', () => {
         }
     });
 });
+
+describe('MagicSwitchBot command runMagicSwitchBotAction', () => {
+    const command = plugin.commands!.runMagicSwitchBotAction;
+    const context = {
+        connect: () => Promise.reject(new Error('must not connect')),
+    };
+
+    it('rejects invalid addresses, actions and PINs before connecting', async () => {
+        for (const [message, error] of [
+            [{ address: 'nope', action: 'on' }, /address/],
+            [{ address: 'aa:bb:cc:dd:ee:ff', action: 'toggle' }, /action/],
+            [{ address: 'aa:bb:cc:dd:ee:ff', action: 'on', pin: 1234 }, /pin/],
+            [{ address: 'aa:bb:cc:dd:ee:ff', action: 'on', pin: '12345' }, /pin/],
+        ] as const) {
+            let thrown: Error | undefined;
+            try {
+                await command(message, context);
+            } catch (e) {
+                thrown = e as Error;
+            }
+            expect(thrown?.message).to.match(error);
+        }
+    });
+});

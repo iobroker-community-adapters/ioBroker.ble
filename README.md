@@ -86,7 +86,7 @@ If you have any device transmitting specially encoded information via advertisem
 * `"mopeka"`: Mopeka Pro Check LPG tank sensors (standard sensor type `0x03`).
 * `"govee"`: Govee H5072 and H5075 thermometers (temperature, humidity, battery) from the manufacturer data `ec88`.
 * `"atc"`: Temperature, humidity, battery level and voltage from unencrypted ATC1441 and PVVX Custom advertisements (`181a`).
-* `"magicswitchbot"`: Battery level and password status from MagicSwitchBot advertisements (manufacturer data, company identifier `0x0502`). Switching the device is not supported.
+* `"magicswitchbot"`: Battery level and password status from MagicSwitchBot advertisements (manufacturer data, company identifier `0x0502`). The device can be switched with the command `runMagicSwitchBotAction`, see [Controlling devices](#controlling-devices).
 * `"igrill"`: Discovers the Weber iGrill mini by its advertised 128-bit service UUID. Enable **Allow creation of devices without advertised data** and **Accept new devices** to record the first advertisement. The advertisement provides identity and RSSI only; temperatures are not read.
 * `"bthome"`: Sensors using the [BTHome](https://bthome.io) protocol. For now this is limited to the `v2` revision of the protocol and does not support encrypted packets.
 * `"qingping"`: Qingping temperature and humidity sensors that broadcast their values as service data with the UUID `fdcd` (temperature, humidity, battery).
@@ -107,6 +107,19 @@ For thermometers that send MiBeacon v2 or v3, enter the 24-digit Xiaomi bindkey.
 The Xiaomi Door and Window Sensor 2 (MCCGQ02HL) publishes `contactOpen` and `doorLeftOpen` from its contact events. It sends them encrypted, so it needs its bindkey. A packet that carries only the status does not contain the door state.
 
 The Yeelight dimmers YLKG07YL and YLKG08YL publish presses and rotations as `dimmerAction`; rotations also set `dimmerSteps`. Enter the hexadecimal bindkey of the device: the 24-digit key for the original MiBeacon v3 dimmers. Newer YLYKQ-0004 and YLYKQ-0005 dimmers send authenticated MiBeacon v5 frames and accept either a 32-digit key or a 24-digit key, which the adapter extends for v5.
+#### Controlling devices
+Some plugins can control devices. They connect to the device through the [ble-gateway](https://github.com/ioBroker/ioBroker.ble-gateway) adapter, so the Bluetooth source has to be **Shared with other adapters (ble-gateway)**. ble-gateway connects with the Bluetooth adapter of its host or with a remote radio that supports connections. The commands answer `{ result }` or `{ error }`.
+
+**MagicSwitchBot** (plugin `magicswitchbot`):
+
+```js
+sendTo('ble.0', 'runMagicSwitchBotAction', { address: 'AA:BB:CC:11:22:33', action: 'push', pin: '123456' }, answer => {
+    log(JSON.stringify(answer)); // { result: { action: 'push' } } or { error: '...' }
+});
+```
+
+The actions are `on`, `off` and `push`. `pin` is the six-digit PIN of the device, leave it out if no PIN is set. The answer arrives when the device has accepted the action. Commands for the same device run one after the other.
+
 #### Encrypted BTHome devices
 To read encrypted BTHome v2 advertisements, select the plugin **BTHome** and add the Bluetooth MAC address and the bindkey of the device under **BTHome bindkeys**. The bindkey has 32 hexadecimal digits and can also be entered in the UUID notation used by BTHome tools. ioBroker stores the bindkeys encrypted. Exports of the configuration from Admin contain them in plain text.
 
@@ -130,6 +143,9 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	Placeholder for next release:
 	### __WORK IN PROGRESS__
 -->
+### __WORK IN PROGRESS__
+- (SimonFischer04) Plugins can offer commands that control devices through ble-gateway; `magicswitchbot` switches the MagicSwitchBot (`runMagicSwitchBotAction`: on, off, push) (#533)
+
 ### 1.2.0 (2026-12-17)
 - (SimonFischer04) Xiaomi: soil moisture values above 100 % (faulty readings of the Flower Care) are ignored and no longer overwrite the last valid value (#395)
 - (GermanBluefox) A device that passes the service filter only through its manufacturer data is recorded only by a plugin that understands it, not as raw data by the default plugin
