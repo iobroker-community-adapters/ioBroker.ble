@@ -194,7 +194,8 @@
     "xiaomiBindkeys": "",
     "bthomeBindkeys": "",
     "allowEmptyDevices": false,
-    "rssiThrottle": 0
+    "rssiThrottle": 0,
+    "rssiTimeoutSeconds": 0
   },
   "objects": [],
   "instanceObjects": [

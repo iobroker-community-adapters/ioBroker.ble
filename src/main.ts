@@ -8,6 +8,7 @@ import { BleDeviceManagement } from './lib/device-management';
 import { DevicePresence, parsePresenceRule } from './lib/device-presence';
 import { readMiFloraBattery } from './plugins/lib/mi_flora_battery';
 import { parseAddress } from './plugins/lib/device_commands';
+import { RssiExpiry } from './lib/rssi-expiry';
 import {
     GATEWAY_ADVERTISEMENTS,
     PushedGateways,
@@ -85,6 +86,8 @@ const ignoredNewDeviceIDs = new Set<string>();
 let presence: DevicePresence | undefined;
 /** Asks the devices for their battery, for which this is switched on */
 let batteryPolling: BatteryPolling | undefined;
+/** Resets the RSSI of devices that are no longer received, if the setting is on */
+let rssiExpiry: RssiExpiry | undefined;
 
 /** How frequent the RSSI of devices should be updated */
 let rssiUpdateInterval = 0;
@@ -163,6 +166,7 @@ const adapter = utils.adapter({
         await adapter.setStateAsync('options.allowNewDevices', false, true);
 
         await startPresence();
+        await startRssiExpiry();
 
         // The tab "Devices" of the settings
         // It registers its own message handler, which answers the messages dm:*
@@ -207,6 +211,7 @@ const adapter = utils.adapter({
         unloading = true;
         presence?.stop();
         batteryPolling?.stop();
+        rssiExpiry?.stop();
         // The admin may still ask (e.g. for the devices) while the instance stops: the answer cannot be sent anymore
         adapter.removeAllListeners('message');
         try {
@@ -237,6 +242,7 @@ const adapter = utils.adapter({
         } else {
             // it has been deleted, so delete it from the cache
             _.objectCache.invalidateObject(id);
+            rssiExpiry?.remove(id);
         }
         onDeviceObjectChange(id, obj);
     },
@@ -972,6 +978,31 @@ function fixServiceName(name: string | null | undefined): string {
     return name.toLowerCase();
 }
 
+// ---- RSSI of devices that are gone ------------------------------------------------------------
+
+/** Starts resetting the RSSI, also for the values of earlier runs */
+async function startRssiExpiry(): Promise<void> {
+    const seconds = adapter.config.rssiTimeoutSeconds ?? 0;
+    if (!(seconds > 0)) {
+        return;
+    }
+    rssiExpiry = new RssiExpiry(
+        {
+            setTimeout: (callback, ms) => adapter.setTimeout(callback, ms),
+            clearTimeout: timer => adapter.clearTimeout(timer),
+            reset: id => adapter.setForeignStateAsync(id, 0, true),
+            warn: message => adapter.log.warn(message),
+        },
+        Math.min(86400, seconds) * 1000,
+    );
+    const states = await adapter.getStatesAsync('*.rssi');
+    for (const [id, state] of Object.entries(states)) {
+        if (state?.val) {
+            rssiExpiry.seen(id, state.ts);
+        }
+    }
+}
+
 // ---- Presence ---------------------------------------------------------------------------------
 
 /** Starts what the settings of the device objects ask for: presence and battery reading */
@@ -1171,10 +1202,13 @@ async function onDiscover(
         },
         native: {},
     });
+    rssiExpiry?.seen(`${adapter.namespace}.${deviceId}.rssi`);
     // update RSSI information
     const rssiState = await adapter.getStateAsync(`${deviceId}.rssi`);
     if (
         rssiState == null ||
+        // the device is back after its RSSI was reset
+        (rssiExpiry != null && rssiState.val === 0) ||
         // Allow updating the unchanged state because some people use it for presence detection
         rssiState.ts + rssiUpdateInterval < Date.now() // But don't update too frequently
     ) {
