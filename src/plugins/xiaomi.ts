@@ -6,6 +6,8 @@ import type {} from '../lib/adapter-config';
 import { Global as _ } from '../lib/global';
 import type { PeripheralInfo } from '../lib/scanProcessInterface';
 import { XiaomiAdvertisement, type XiaomiEvent } from './lib/xiaomi_protocol';
+import { parseAddress } from './lib/device_commands';
+import { syncLywsd02Clock } from './lib/lywsd02_clock';
 import { type DeviceObjectDefinition, type Plugin, type StateObjectDefinition } from './plugin';
 
 interface XiaomiContext {
@@ -348,6 +350,13 @@ const plugin: Plugin<XiaomiContext> = {
         }
         // The event is simply the value dictionary itself
         return context.event;
+    },
+    commands: {
+        /** sendTo("ble.0", "syncLywsd02Clock", { address }) */
+        syncLywsd02Clock: async (message, context) => {
+            const time = await syncLywsd02Clock(context, parseAddress(message.address));
+            return { time };
+        },
     },
 };
 
