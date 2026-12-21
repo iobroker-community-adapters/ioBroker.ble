@@ -7,6 +7,8 @@ interface MopekaContext {
     batteryVoltage: number;
     batteryPercent: number;
     quality: number;
+    accelerationX: number;
+    accelerationY: number;
 }
 
 /**
@@ -42,6 +44,9 @@ function parseAdvertisement(peripheral: PeripheralInfo): MopekaContext | undefin
         // CR2032 estimate used by ESPHome and mopeka-iot-ble, clamped to 0..100%.
         batteryPercent: Math.round(Math.max(0, Math.min(100, ((batteryVoltage - 2.2) / 0.65) * 100)) * 10) / 10,
         quality,
+        // signed bytes, 1/1024 g; axis names as in the table of Mopeka's integrator guide
+        accelerationX: data.readInt8(10) / 1024,
+        accelerationY: data.readInt8(11) / 1024,
     };
 }
 
@@ -126,6 +131,30 @@ const plugin: Plugin<MopekaContext> = {
                         },
                     },
                 },
+                {
+                    id: 'accelerationX',
+                    common: {
+                        name: 'Acceleration X (tilt)',
+                        desc: 'Accelerometer of the sensor, saturates at about +/-0.125 g',
+                        type: 'number',
+                        role: 'value',
+                        unit: 'g',
+                        read: true,
+                        write: false,
+                    },
+                },
+                {
+                    id: 'accelerationY',
+                    common: {
+                        name: 'Acceleration Y (tilt)',
+                        desc: 'Accelerometer of the sensor, saturates at about +/-0.125 g',
+                        type: 'number',
+                        role: 'value',
+                        unit: 'g',
+                        read: true,
+                        write: false,
+                    },
+                },
             ],
         };
     },
@@ -138,6 +167,8 @@ const plugin: Plugin<MopekaContext> = {
                   batteryVoltage: context.batteryVoltage,
                   battery: context.batteryPercent,
                   readingQuality: context.quality,
+                  accelerationX: context.accelerationX,
+                  accelerationY: context.accelerationY,
               },
 };
 

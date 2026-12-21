@@ -83,7 +83,7 @@ If you have any device transmitting specially encoded information via advertisem
 * `"eddystone"`: [Eddystone](https://github.com/google/eddystone) beacons (service data `feaa`): UID, URL, unencrypted TLM and EID frames.
 * `"switchbot"`: SwitchBot Meter-family temperature, humidity, and battery advertisements (`fd3d` or `0d00`).
 * `"mi-scale"`: Xiaomi Mi Scale V1 and V2 (service data `181d` and `181b`): weight and whether the value is stabilized.
-* `"mopeka"`: Mopeka Pro Check LPG tank sensors (standard sensor type `0x03`).
+* `"mopeka"`: Mopeka Pro Check LPG tank sensors (standard sensor type `0x03`). `accelerationX` and `accelerationY` show the tilt measured by the accelerometer in g; the range ends at about ±0.125 g (±7 degrees). Which axis points where depends on how the sensor is mounted.
 * `"govee"`: Govee H5072 and H5075 thermometers (temperature, humidity, battery) from the manufacturer data `ec88`.
 * `"atc"`: Temperature, humidity, battery level and voltage from unencrypted ATC1441 and PVVX Custom advertisements (`181a`).
 * `"magicswitchbot"`: Battery level and password status from MagicSwitchBot advertisements (manufacturer data, company identifier `0x0502`). The device can be switched with the command `runMagicSwitchBotAction`, see [Controlling devices](#controlling-devices).
@@ -143,6 +143,9 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	Placeholder for next release:
 	### __WORK IN PROGRESS__
 -->
+### __WORK IN PROGRESS__
+- (SimonFischer04) `mopeka`: tilt of the sensor (`accelerationX`, `accelerationY`) (#890)
+
 ### 1.3.0 (2026-12-18)
 - (SimonFischer04) Plugins can offer commands that control devices through ble-gateway; `magicswitchbot` switches the MagicSwitchBot (`runMagicSwitchBotAction`: on, off, push) (#533)
 
