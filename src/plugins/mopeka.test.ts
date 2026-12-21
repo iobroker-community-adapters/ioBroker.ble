@@ -28,6 +28,8 @@ describe('Mopeka Pro Check', () => {
             batteryVoltage: 3.5,
             battery: 100,
             readingQuality: 3,
+            accelerationX: -6 / 1024,
+            accelerationY: -29 / 1024,
         });
         const objects = plugin.defineObjects(context)!;
         expect(objects.states.map(s => s.id)).to.deep.equal(Object.keys(plugin.getValues(context)!));
