@@ -156,6 +156,12 @@
 							"description": "Weber iGrill mini: discovery"
 						},
 						{
+							"value": "comet-blue",
+							"label": "Comet Blue",
+							"noTranslation": true,
+							"description": "Comet Blue thermostats: read and set temperatures"
+						},
+						{
 							"value": "xiaomi",
 							"label": "Xiaomi",
 							"noTranslation": true,

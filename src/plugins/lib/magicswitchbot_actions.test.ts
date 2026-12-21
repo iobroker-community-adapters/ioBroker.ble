@@ -52,6 +52,7 @@ function fakeDevice(options: { pin?: string; silent?: boolean; reject?: boolean 
             }
             return Promise.resolve();
         },
+        read: () => Promise.reject(new Error('not used')),
         disconnect: () => {
             log.push('disconnect');
             return Promise.resolve();

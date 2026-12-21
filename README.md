@@ -88,6 +88,7 @@ If you have any device transmitting specially encoded information via advertisem
 * `"atc"`: Temperature, humidity, battery level and voltage from unencrypted ATC1441 and PVVX Custom advertisements (`181a`).
 * `"magicswitchbot"`: Battery level and password status from MagicSwitchBot advertisements (manufacturer data, company identifier `0x0502`). The device can be switched with the command `runMagicSwitchBotAction`, see [Controlling devices](#controlling-devices).
 * `"igrill"`: Discovers the Weber iGrill mini by its advertised 128-bit service UUID. Enable **Allow creation of devices without advertised data** and **Accept new devices** to record the first advertisement. The advertisement provides identity and RSSI only; temperatures are not read.
+* `"comet-blue"`: Eurotronic Comet Blue thermostats: read temperatures and change setpoints, see [Controlling devices](#controlling-devices).
 * `"bthome"`: Sensors using the [BTHome](https://bthome.io) protocol. For now this is limited to the `v2` revision of the protocol and does not support encrypted packets.
 * `"qingping"`: Qingping temperature and humidity sensors that broadcast their values as service data with the UUID `fdcd` (temperature, humidity, battery).
 
@@ -129,6 +130,16 @@ sendTo('ble.0', 'syncLywsd02Clock', { address: 'AA:BB:CC:11:22:33' }, answer => 
 ```
 
 Sets the clock of a Xiaomi LYWSD02 with factory firmware to the time and time zone of the ioBroker host. Time zones with half hours are not supported by the device. The adapter does not do this on its own, call it from a script with a schedule, for example once a day.
+**Comet Blue thermostats** (plugin `comet-blue`):
+
+```js
+sendTo('ble.0', 'readCometBlue', { address: 'AA:BB:CC:11:22:33', pin: '0' }, answer => {
+    log(JSON.stringify(answer)); // { result: { temperature: 21.5, manualSetpoint: 18, ecoSetpoint: 17, comfortSetpoint: 20, battery: 77 } }
+});
+sendTo('ble.0', 'setCometBlueSetpoints', { address: 'AA:BB:CC:11:22:33', pin: '0', manualSetpoint: 20.5 });
+```
+
+`pin` is the PIN of the thermostat as a string (`'0'` if none was set). The setpoints `manualSetpoint`, `ecoSetpoint` and `comfortSetpoint` accept 8 to 28 °C in steps of 0.5; only the given ones change. The values are read on demand and not stored in states.
 
 **MagicSwitchBot** (plugin `magicswitchbot`):
 
@@ -165,6 +176,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 -->
 ### __WORK IN PROGRESS__
 - (SimonFischer04) `xiaomi`: set the clock of the LYWSD02 through ble-gateway (`syncLywsd02Clock`) (#259)
+- (SimonFischer04) Added the plugin `comet-blue`: read and set the temperatures of Comet Blue thermostats through ble-gateway (#21)
 - (SimonFischer04) `mopeka`: tilt of the sensor (`accelerationX`, `accelerationY`) (#890)
 - (SimonFischer04) `switchbot` controls the SwitchBot Bot through ble-gateway (`switchBot`: press, on, off, stop) (#366)
 

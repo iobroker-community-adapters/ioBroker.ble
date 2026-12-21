@@ -19,6 +19,7 @@
 	"BTHome v2, e.g. Shelly BLU, thermometers with ATC/pvvx firmware": "BTHome v2, p. ex. Shelly BLU, termómetros com firmware ATC/pvvx",
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "Sensores RuuviTag: temperatura, humidade, pressão do ar, movimento",
 	"Qingping temperature and humidity sensors (service data fdcd)": "Sensores de temperatura e humidade Qingping (dados de serviço fdcd)",
+	"Comet Blue thermostats: read and set temperatures": "Termóstatos Comet Blue: ler e definir temperaturas",
 	"Mopeka Pro Check LPG tank sensors: level, temperature, battery": "Sensores de depósito de GPL Mopeka Pro Check: nível, temperatura, bateria",
 	"Govee H5072 and H5075 thermometers: temperature, humidity, battery": "Termómetros Govee H5072 e H5075: temperatura, humidade, bateria",
 	"ATC1441 and PVVX custom thermometers: temperature, humidity, battery": "Termómetros com formato ATC1441 e PVVX Custom: temperatura, humidade, bateria",

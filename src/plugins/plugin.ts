@@ -30,6 +30,8 @@ export interface PluginGattConnection {
     subscribe(characteristic: string, onData: (data: Buffer) => void, service?: string): Promise<void>;
     /** Writes to the characteristic, with response unless withoutResponse is true */
     write(characteristic: string, data: Buffer, withoutResponse?: boolean, service?: string): Promise<void>;
+    /** Reads the value of the characteristic */
+    read(characteristic: string, service?: string): Promise<Buffer>;
     disconnect(): Promise<void>;
 }
 
