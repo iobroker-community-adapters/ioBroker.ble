@@ -1,4 +1,6 @@
 import type { PeripheralInfo } from '../lib/scanProcessInterface';
+import { parseAddress } from './lib/device_commands';
+import { runSwitchBotAction, SWITCHBOT_ACTIONS, type SwitchBotAction } from './lib/switchbot_bot';
 import { getServiceData, type Plugin } from './plugin';
 
 const serviceIds = ['fd3d', '0d00'];
@@ -67,6 +69,18 @@ const plugin: Plugin<MeterReading> = {
         })),
     }),
     getValues: context => context,
+    commands: {
+        /** sendTo("ble.0", "switchBot", { address, action: "press" | "on" | "off" | "stop" }) */
+        switchBot: async (message, context) => {
+            const address = parseAddress(message.address);
+            const { action } = message;
+            if (typeof action !== 'string' || !Object.prototype.hasOwnProperty.call(SWITCHBOT_ACTIONS, action)) {
+                throw new Error('action must be press, on, off or stop');
+            }
+            await runSwitchBotAction(context, address, action as SwitchBotAction);
+            return { action };
+        },
+    },
 };
 
 export default plugin;

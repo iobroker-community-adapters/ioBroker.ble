@@ -110,6 +110,16 @@ The Yeelight dimmers YLKG07YL and YLKG08YL publish presses and rotations as `dim
 #### Controlling devices
 Some plugins can control devices. They connect to the device through the [ble-gateway](https://github.com/ioBroker/ioBroker.ble-gateway) adapter, so the Bluetooth source has to be **Shared with other adapters (ble-gateway)**. ble-gateway connects with the Bluetooth adapter of its host or with a remote radio that supports connections. The commands answer `{ result }` or `{ error }`.
 
+**SwitchBot Bot** (plugin `switchbot`):
+
+```js
+sendTo('ble.0', 'switchBot', { address: 'AA:BB:CC:11:22:33', action: 'press' }, answer => {
+    log(JSON.stringify(answer)); // { result: { action: 'press' } } or { error: '...' }
+});
+```
+
+The actions are `press`, `on`, `off` and `stop`. Bots protected with a password are not supported.
+
 **MagicSwitchBot** (plugin `magicswitchbot`):
 
 ```js
@@ -145,6 +155,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 -->
 ### __WORK IN PROGRESS__
 - (SimonFischer04) `mopeka`: tilt of the sensor (`accelerationX`, `accelerationY`) (#890)
+- (SimonFischer04) `switchbot` controls the SwitchBot Bot through ble-gateway (`switchBot`: press, on, off, stop) (#366)
 
 ### 1.3.0 (2026-12-18)
 - (SimonFischer04) Plugins can offer commands that control devices through ble-gateway; `magicswitchbot` switches the MagicSwitchBot (`runMagicSwitchBotAction`: on, off, push) (#533)
