@@ -4,6 +4,7 @@ import { Socket } from 'node:net';
 import * as path from 'node:path';
 import { BleGatewayClient, type BleGatewayPacket } from './lib/ble-gateway-client';
 import { BleDeviceManagement } from './lib/device-management';
+import { DevicePresence, parsePresenceRule } from './lib/device-presence';
 import {
     GATEWAY_ADVERTISEMENTS,
     PushedGateways,
@@ -77,6 +78,8 @@ function autoResetAllowNewDevices(): void {
 
 /** Cache of new devices we already ignored */
 const ignoredNewDeviceIDs = new Set<string>();
+/** The state "present" of the devices that have a presence setting */
+let presence: DevicePresence | undefined;
 
 /** How frequent the RSSI of devices should be updated */
 let rssiUpdateInterval = 0;
@@ -154,6 +157,8 @@ const adapter = utils.adapter({
         // bis der User es explizit erlaubt.
         await adapter.setStateAsync('options.allowNewDevices', false, true);
 
+        await startPresence();
+
         // The tab "Devices" of the settings
         // It registers its own message handler, which answers the messages dm:*
         new BleDeviceManagement(adapter, { isUnloading: () => unloading, scanBlocker, scanNearby, addDevices });
@@ -195,6 +200,7 @@ const adapter = utils.adapter({
     // is called when adapter shuts down - callback has to be called under any circumstances!
     unload: callback => {
         unloading = true;
+        presence?.stop();
         // The admin may still ask (e.g. for the devices) while the instance stops: the answer cannot be sent anymore
         adapter.removeAllListeners('message');
         try {
@@ -226,6 +232,7 @@ const adapter = utils.adapter({
             // it has been deleted, so delete it from the cache
             _.objectCache.invalidateObject(id);
         }
+        onDeviceObjectChange(id, obj);
     },
 
     // is called if a subscribed state changes
@@ -959,6 +966,59 @@ function fixServiceName(name: string | null | undefined): string {
     return name.toLowerCase();
 }
 
+// ---- Presence ---------------------------------------------------------------------------------
+
+/** Starts tracking the devices whose object has a presence setting */
+async function startPresence(): Promise<void> {
+    presence = new DevicePresence({
+        setTimeout: (callback, ms) => adapter.setTimeout(callback, ms),
+        clearTimeout: timer => adapter.clearTimeout(timer),
+        write: writePresence,
+        warn: message => adapter.log.warn(message),
+    });
+    const ns = `${adapter.namespace}.`;
+    const devices = await adapter.getObjectViewAsync('system', 'device', { startkey: ns, endkey: `${ns}\u9999` });
+    for (const { id, value } of devices.rows) {
+        onDeviceObjectChange(id, value);
+    }
+}
+
+/**
+ * Takes over the presence setting of a device object
+ *
+ * @param id the full ID of a changed object
+ * @param obj the object, nothing if it was deleted
+ */
+function onDeviceObjectChange(id: string, obj: ioBroker.Object | null | undefined): void {
+    const deviceId = id.slice(adapter.namespace.length + 1);
+    if (!id.startsWith(`${adapter.namespace}.`) || deviceId.includes('.')) {
+        return;
+    }
+    if (!obj) {
+        presence?.remove(deviceId);
+    } else if (obj.type === 'device') {
+        void presence?.configure(deviceId, parsePresenceRule(obj.native?.presence));
+    }
+}
+
+/**
+ * Creates the state "present" of a device if necessary and sets it
+ *
+ * @param deviceId the ID of the device
+ * @param present whether the device is present
+ */
+async function writePresence(deviceId: string, present: boolean): Promise<void> {
+    if (unloading) {
+        return;
+    }
+    await adapter.setObjectNotExistsAsync(`${deviceId}.present`, {
+        type: 'state',
+        common: { name: 'Present', role: 'indicator.reachable', type: 'boolean', read: true, write: false },
+        native: {},
+    });
+    await adapter.setStateChangedAsync(`${deviceId}.present`, present, true);
+}
+
 /**
  * Every received advertisement
  *
@@ -969,6 +1029,7 @@ function onPacket(peripheral: PeripheralInfo): void {
         return;
     }
     collectNearby(peripheral);
+    presence?.observe(peripheral.address);
     // While a scan of the device manager receives all devices, only the monitored ones are recorded
     if (nearby && !matchesServices(peripheral, services, manufacturerIds)) {
         return;

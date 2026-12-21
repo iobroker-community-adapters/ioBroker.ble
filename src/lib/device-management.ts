@@ -10,6 +10,7 @@ import {
     type InstanceRefreshResponse,
 } from '@iobroker/dm-utils';
 import type { AdapterInstance } from '@iobroker/adapter-core';
+import { DEFAULT_PRESENCE_RULE, parsePresenceRule } from './device-presence';
 import { join, t } from './i18n';
 import { manufacturerText, serviceText, type NearbyDevice } from './nearby';
 
@@ -207,6 +208,12 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
                         this.onRename(deviceId, options?.value),
                 },
                 {
+                    id: 'presence',
+                    icon: 'settings',
+                    description: t('Presence detection'),
+                    handler: (deviceId: string, context: ActionContext) => this.onPresence(deviceId, context),
+                },
+                {
                     id: 'delete',
                     icon: 'delete',
                     description: t('Delete device'),
@@ -277,6 +284,54 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
         }
         await this.adapter.extendObjectAsync(id, { common: { name } });
         return { refresh: 'devices' };
+    }
+
+    private async onPresence(id: string, context: ActionContext): Promise<DeviceRefreshResponse<string>> {
+        const object = await this.adapter.getObjectAsync(id);
+        const rule = parsePresenceRule(object?.native?.presence);
+        const form = await context.showForm(
+            {
+                type: 'panel',
+                items: {
+                    enabled: {
+                        type: 'checkbox',
+                        label: t('Presence detection'),
+                        help: t('Presence help'),
+                        xs: 12,
+                    },
+                    packets: {
+                        type: 'number',
+                        label: t('Packets until present'),
+                        min: 1,
+                        max: 20,
+                        step: 1,
+                        disabled: '!data.enabled',
+                        xs: 12,
+                    },
+                    absenceSeconds: {
+                        type: 'number',
+                        label: t('Time until absent (s)'),
+                        min: 1,
+                        max: 86400,
+                        step: 1,
+                        disabled: '!data.enabled',
+                        xs: 12,
+                    },
+                },
+            },
+            { data: { enabled: !!rule, ...(rule ?? DEFAULT_PRESENCE_RULE) }, title: t('Presence detection') },
+        );
+        if (!form) {
+            return { refresh: 'none' };
+        }
+        const next = form.enabled ? parsePresenceRule(form) : null;
+        if (next === undefined) {
+            await context.showMessage(t('Invalid presence values'));
+        } else {
+            // the adapter follows the changes of the device objects
+            await this.adapter.extendObjectAsync(id, { native: { presence: next } });
+        }
+        return { refresh: 'none' };
     }
 
     private async onDelete(id: string): Promise<DeviceRefreshResponse<string>> {

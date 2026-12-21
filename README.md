@@ -108,6 +108,9 @@ For thermometers that send MiBeacon v2 or v3, enter the 24-digit Xiaomi bindkey.
 The Xiaomi Door and Window Sensor 2 (MCCGQ02HL) publishes `contactOpen` and `doorLeftOpen` from its contact events. It sends them encrypted, so it needs its bindkey. A packet that carries only the status does not contain the door state.
 
 The Yeelight dimmers YLKG07YL and YLKG08YL publish presses and rotations as `dimmerAction`; rotations also set `dimmerSteps`. Enter the hexadecimal bindkey of the device: the 24-digit key for the original MiBeacon v3 dimmers. Newer YLYKQ-0004 and YLYKQ-0005 dimmers send authenticated MiBeacon v5 frames and accept either a 32-digit key or a 24-digit key, which the adapter extends for v5.
+#### Presence detection
+In the tab **Devices**, the gear icon of a device opens **Presence detection**. If it is switched on, the device gets the state `present`. Every received packet raises a score by one, the score falls again while nothing is received. The device is present once the score reaches **Packets until present** (default 3), and absent when the score has fallen to zero, at the latest **Time without packets until absent** (default 60 s) after the last packet. Choose values that fit how often your device sends. After a restart of the adapter every device starts as absent.
+
 #### Controlling devices
 Some plugins can control devices. They connect to the device through the [ble-gateway](https://github.com/ioBroker/ioBroker.ble-gateway) adapter, so the Bluetooth source has to be **Shared with other adapters (ble-gateway)**. ble-gateway connects with the Bluetooth adapter of its host or with a remote radio that supports connections. The commands answer `{ result }` or `{ error }`.
 
@@ -175,6 +178,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
+- (SimonFischer04) Presence detection per device, set up in the tab **Devices**: state `present` (#29)
 - (SimonFischer04) `xiaomi`: set the clock of the LYWSD02 through ble-gateway (`syncLywsd02Clock`) (#259)
 - (SimonFischer04) Added the plugin `comet-blue`: read and set the temperatures of Comet Blue thermostats through ble-gateway (#21)
 - (SimonFischer04) `mopeka`: tilt of the sensor (`accelerationX`, `accelerationY`) (#890)
