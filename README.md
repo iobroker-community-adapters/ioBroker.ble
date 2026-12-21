@@ -109,7 +109,10 @@ The Xiaomi Door and Window Sensor 2 (MCCGQ02HL) publishes `contactOpen` and `doo
 
 The Yeelight dimmers YLKG07YL and YLKG08YL publish presses and rotations as `dimmerAction`; rotations also set `dimmerSteps`. Enter the hexadecimal bindkey of the device: the 24-digit key for the original MiBeacon v3 dimmers. Newer YLYKQ-0004 and YLYKQ-0005 dimmers send authenticated MiBeacon v5 frames and accept either a 32-digit key or a 24-digit key, which the adapter extends for v5.
 #### Presence detection
-In the tab **Devices**, the gear icon of a device opens **Presence detection**. If it is switched on, the device gets the state `present`. Every received packet raises a score by one, the score falls again while nothing is received. The device is present once the score reaches **Packets until present** (default 3), and absent when the score has fallen to zero, at the latest **Time without packets until absent** (default 60 s) after the last packet. Choose values that fit how often your device sends. After a restart of the adapter every device starts as absent.
+In the tab **Devices**, the gear icon of a device opens its settings. If **Presence detection** is switched on, the device gets the state `present`. Every received packet raises a score by one, the score falls again while nothing is received. The device is present once the score reaches **Packets until present** (default 3), and absent when the score has fallen to zero, at the latest **Time without packets until absent** (default 60 s) after the last packet. Choose values that fit how often your device sends. After a restart of the adapter every device starts as absent.
+
+#### Battery of the Mi Flora
+The plant sensor does not send its battery level, the adapter has to connect to it. Switch on **Read battery once a day** in the settings of the device (gear icon in the tab **Devices**). The state `battery` is then updated once a day while the sensor is received; after a failed attempt the adapter tries again after 15 minutes. This needs the Bluetooth source ble-gateway.
 
 #### Controlling devices
 Some plugins can control devices. They connect to the device through the [ble-gateway](https://github.com/ioBroker/ioBroker.ble-gateway) adapter, so the Bluetooth source has to be **Shared with other adapters (ble-gateway)**. ble-gateway connects with the Bluetooth adapter of its host or with a remote radio that supports connections. The commands answer `{ result }` or `{ error }`.
@@ -178,6 +181,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
+- (SimonFischer04) Read the battery of the Mi Flora plant sensor through ble-gateway, switched on per device (#106)
 - (SimonFischer04) Presence detection per device, set up in the tab **Devices**: state `present` (#29)
 - (SimonFischer04) `xiaomi`: set the clock of the LYWSD02 through ble-gateway (`syncLywsd02Clock`) (#259)
 - (SimonFischer04) Added the plugin `comet-blue`: read and set the temperatures of Comet Blue thermostats through ble-gateway (#21)
