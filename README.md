@@ -120,6 +120,16 @@ sendTo('ble.0', 'switchBot', { address: 'AA:BB:CC:11:22:33', action: 'press' }, 
 
 The actions are `press`, `on`, `off` and `stop`. Bots protected with a password are not supported.
 
+**LYWSD02 clock** (plugin `xiaomi`):
+
+```js
+sendTo('ble.0', 'syncLywsd02Clock', { address: 'AA:BB:CC:11:22:33' }, answer => {
+    log(JSON.stringify(answer)); // { result: { time: 1767323045000 } } or { error: '...' }
+});
+```
+
+Sets the clock of a Xiaomi LYWSD02 with factory firmware to the time and time zone of the ioBroker host. Time zones with half hours are not supported by the device. The adapter does not do this on its own, call it from a script with a schedule, for example once a day.
+
 **MagicSwitchBot** (plugin `magicswitchbot`):
 
 ```js
@@ -154,6 +164,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
+- (SimonFischer04) `xiaomi`: set the clock of the LYWSD02 through ble-gateway (`syncLywsd02Clock`) (#259)
 - (SimonFischer04) `switchbot` controls the SwitchBot Bot through ble-gateway (`switchBot`: press, on, off, stop) (#366)
 
 ### 1.3.0 (2026-12-18)
