@@ -42,6 +42,8 @@
 	"Enter the MAC address and bindkey for each encrypted BTHome device.": "为每个加密的 BTHome 设备输入 MAC 地址和绑定密钥。",
 	"Monitored services": "监控的服务",
 	"Service data UUIDs as HEX codes (e.g. fe95) or full UUIDs, comma separated. * monitors all services. The plugins add their services themselves.": "服务数据 UUID，写成十六进制代码（如 fe95）或完整 UUID，用逗号分隔。* 表示监控所有服务。插件会自行添加它们的服务。",
+	"Reset RSSI after inactivity [s]": "无活动后重置 RSSI [秒]",
+	"Set the RSSI to 0 when nothing was received from a device for this time. 0 switches this off.": "设备在此时间内没有任何数据时，将 RSSI 设为 0。0 表示关闭。",
 	"RSSI update interval [ms]": "RSSI 更新间隔 [ms]",
 	"Too frequent updates can slow down the admin.": "更新过于频繁可能会使管理界面变慢。",
 	"Allow creation of devices without advertised data": "创建没有广播数据的设备",

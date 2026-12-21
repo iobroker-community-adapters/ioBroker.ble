@@ -42,6 +42,8 @@
 	"Enter the MAC address and bindkey for each encrypted BTHome device.": "MAC-Adresse und Bindkey für jedes verschlüsselte BTHome-Gerät eintragen.",
 	"Monitored services": "Überwachte Dienste",
 	"Service data UUIDs as HEX codes (e.g. fe95) or full UUIDs, comma separated. * monitors all services. The plugins add their services themselves.": "UUIDs der Dienstdaten als HEX-Codes (z. B. fe95) oder vollständige UUIDs, durch Komma getrennt. * überwacht alle Dienste. Die Plugins ergänzen ihre Dienste selbst.",
+	"Reset RSSI after inactivity [s]": "RSSI nach Inaktivität zurücksetzen [s]",
+	"Set the RSSI to 0 when nothing was received from a device for this time. 0 switches this off.": "Den RSSI auf 0 setzen, wenn so lange nichts von einem Gerät empfangen wurde. 0 schaltet das ab.",
 	"RSSI update interval [ms]": "RSSI-Aktualisierungsintervall [ms]",
 	"Too frequent updates can slow down the admin.": "Zu häufige Aktualisierungen können den Admin verlangsamen.",
 	"Allow creation of devices without advertised data": "Geräte ohne gesendete Daten anlegen",
