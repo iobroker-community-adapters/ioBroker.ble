@@ -25,6 +25,8 @@ declare global {
 			bthomeBindkeys?: string;
 			allowEmptyDevices: boolean;
 			rssiThrottle: number;
+			/** Seconds without an advertisement after which the RSSI is set to 0, 0 = never */
+			rssiTimeoutSeconds?: number;
 		}
 	}
 }

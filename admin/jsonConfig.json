@@ -306,6 +306,18 @@
 					"lg": 4,
 					"xl": 4
 				},
+				"rssiTimeoutSeconds": {
+					"type": "number",
+					"min": 0,
+					"max": 86400,
+					"label": "Reset RSSI after inactivity [s]",
+					"help": "Set the RSSI to 0 when nothing was received from a device for this time. 0 switches this off.",
+					"xs": 12,
+					"sm": 12,
+					"md": 6,
+					"lg": 4,
+					"xl": 4
+				},
 				"allowEmptyDevices": {
 					"type": "checkbox",
 					"label": "Allow creation of devices without advertised data",
