@@ -1,5 +1,6 @@
 import _default from './_default';
 import bthome from './bthome';
+import cometBlue from './comet-blue';
 import miFlora from './mi-flora';
 import type { Plugin } from './plugin';
 import qingping from './qingping';
@@ -28,5 +29,6 @@ export default [
     eddystone,
     bthome,
     qingping,
+    cometBlue,
     _default,
 ] as Plugin[];

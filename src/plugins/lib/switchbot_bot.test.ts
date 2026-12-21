@@ -22,6 +22,7 @@ function fakeBot(status?: number): { context: PluginCommandContext; log: string[
             }
             return Promise.resolve();
         },
+        read: () => Promise.reject(new Error('not used')),
         disconnect: () => {
             log.push('disconnect');
             return Promise.resolve();
