@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import type { PluginCommandContext } from '../plugin';
+import { queueForDevice } from './device_commands';
 
 const SERVICE = 'fee7';
 const WRITE = '36f5';
@@ -33,9 +34,6 @@ export interface MagicSwitchBotTiming {
     moveTimeMs: number;
 }
 
-/** Commands for the same device run one after the other */
-const queues = new Map<string, Promise<unknown>>();
-
 /**
  * Connects to a MagicSwitchBot, authenticates with the PIN (if one is set on the device) and runs the action.
  * Resolves when the device has accepted the action and the arm has had time to move.
@@ -54,17 +52,7 @@ export function runMagicSwitchBotAction(
     timing: MagicSwitchBotTiming = { answerTimeoutMs: ANSWER_TIMEOUT_MS, moveTimeMs: MOVE_TIME_MS },
 ): Promise<void> {
     const key = address.toLowerCase();
-    const previous = queues.get(key) ?? Promise.resolve();
-    const run = previous.catch(() => undefined).then(() => runAction(context, key, action, pin, timing));
-    queues.set(key, run);
-    void run
-        .finally(() => {
-            if (queues.get(key) === run) {
-                queues.delete(key);
-            }
-        })
-        .catch(() => undefined);
-    return run;
+    return queueForDevice(key, () => runAction(context, key, action, pin, timing));
 }
 
 async function runAction(
