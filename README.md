@@ -121,6 +121,8 @@ The plant sensor does not send its battery level, the adapter has to connect to 
 
 #### Parrot Flower Power
 The sensor only hands out its values over a connection. Select the plugin **Parrot Flower Power**, record the sensor and switch on **Read values every 15 minutes** in its settings (gear icon in the tab **Devices**). The adapter then writes `moisture`, `temperature`, `sunlight` (daily light integral) and `battery`; after a failed attempt it tries again after 5 minutes. This needs the Bluetooth source ble-gateway.
+#### Deleting old devices
+In the tab **Devices**, **Delete old devices** removes all devices that were not received for a number of days (default 30), after asking for confirmation. Devices that are assigned to a room, function or other enum, and devices whose states have settings of another adapter (e.g. history), are kept. A device that is renamed only is not kept.
 
 #### Controlling devices
 Some plugins can control devices. They connect to the device through the [ble-gateway](https://github.com/ioBroker/ioBroker.ble-gateway) adapter, so the Bluetooth source has to be **Shared with other adapters (ble-gateway)**. ble-gateway connects with the Bluetooth adapter of its host or with a remote radio that supports connections. The commands answer `{ result }` or `{ error }`.
@@ -190,6 +192,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 -->
 ### __WORK IN PROGRESS__
 - (SimonFischer04) Added the plugin `parrot`: values of the Parrot Flower Power through ble-gateway (#53)
+- (SimonFischer04) Delete devices that were not received for a long time, in the tab **Devices** (#306)
 - (SimonFischer04) The message `The value of "offset" is out of range` of the Bluetooth library is logged as debug instead of error (#697)
 - (SimonFischer04) Bindkeys of Xiaomi and BTHome sensors are set per device in the tab **Devices**; entries of the former tables are taken over
 - (SimonFischer04) Read the battery of the Mi Flora plant sensor through ble-gateway, switched on per device (#106)
