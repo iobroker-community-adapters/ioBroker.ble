@@ -734,8 +734,12 @@ function handleMessage(message: ScanMessage): void {
                 void registerUsedResource(adapter, 'bluetooth', { hci: `hci${hciId}` });
             }
             break;
-        case 'error': // fall through
         case 'fatal':
+            // the Bluetooth driver could not be loaded, the scanner ends
+            setConnected(false);
+            void adapter.setState('info.driverState', 'driverError', true);
+        // fall through
+        case 'error':
             handleScanProcessError(message.error);
             break;
         case 'log':
