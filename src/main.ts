@@ -10,6 +10,7 @@ import { readMiFloraBattery } from './plugins/lib/mi_flora_battery';
 import { parseAddress } from './plugins/lib/device_commands';
 import { CyclingPower } from './plugins/lib/cycling_power';
 import { FLOWER_POWER_VALUES, readFlowerPower } from './plugins/lib/flower_power';
+import { syncLywsd02Clock } from './plugins/lib/lywsd02_clock';
 import { getBindkey, remainingTable, setDeviceBindkey } from './plugins/lib/bindkeys';
 import { RssiExpiry } from './lib/rssi-expiry';
 import {
@@ -91,6 +92,8 @@ let presence: DevicePresence | undefined;
 let batteryPolling: DevicePolling | undefined;
 /** Reads the Flower Power sensors, for which this is switched on */
 let flowerPowerPolling: DevicePolling | undefined;
+/** Sets the LYWSD02 clocks, for which this is switched on */
+let clockPolling: DevicePolling | undefined;
 /** Measures the power sensors, for which this is switched on */
 let cyclingPower: CyclingPower | undefined;
 /** Resets the RSSI of devices that are no longer received, if the setting is on */
@@ -222,6 +225,7 @@ const adapter = utils.adapter({
         batteryPolling?.stop();
         cyclingPower?.stop();
         flowerPowerPolling?.stop();
+        clockPolling?.stop();
         rssiExpiry?.stop();
         // The admin may still ask (e.g. for the devices) while the instance stops: the answer cannot be sent anymore
         adapter.removeAllListeners('message');
@@ -1030,6 +1034,11 @@ async function startPresence(): Promise<void> {
         retryMs: 5 * 60_000,
     });
     cyclingPower = createCyclingPower();
+    clockPolling = new DevicePolling(setClock, warn, {
+        what: 'set the clock of',
+        intervalMs: 24 * 3600_000,
+        retryMs: 15 * 60_000,
+    });
     presence = new DevicePresence({
         setTimeout: (callback, ms) => adapter.setTimeout(callback, ms),
         clearTimeout: timer => adapter.clearTimeout(timer),
@@ -1059,12 +1068,14 @@ function onDeviceObjectChange(id: string, obj: ioBroker.Object | null | undefine
         batteryPolling?.configure(deviceId, false);
         cyclingPower?.configure(deviceId, false);
         flowerPowerPolling?.configure(deviceId, false);
+        clockPolling?.configure(deviceId, false);
         setDeviceBindkey(deviceId, undefined);
     } else if (obj.type === 'device') {
         void presence?.configure(deviceId, parsePresenceRule(obj.native?.presence));
         batteryPolling?.configure(deviceId, obj.native?.readBattery === true);
         cyclingPower?.configure(deviceId, obj.native?.measurePower === true);
         flowerPowerPolling?.configure(deviceId, obj.native?.readValues === true);
+        clockPolling?.configure(deviceId, obj.native?.syncClock === true);
         const bindkey: unknown = obj.native?.bindkey;
         if (typeof bindkey === 'string') {
             setDeviceBindkey(deviceId, bindkey && adapter.decrypt(bindkey));
@@ -1167,6 +1178,29 @@ async function writePower(deviceId: string, watts: number): Promise<void> {
 }
 
 /**
+ * Sets the clock of an LYWSD02 and writes the state "lastTimeSync"
+ *
+ * @param deviceId the ID of the device
+ */
+async function setClock(deviceId: string): Promise<void> {
+    const client = gatewayClient;
+    if (!client || unloading) {
+        return;
+    }
+    const time = await syncLywsd02Clock({ connect: address => client.gattConnect(address) }, parseAddress(deviceId));
+    // the adapter may have stopped, or the device may be deleted, meanwhile
+    if (unloading || !(await adapter.getObjectAsync(deviceId))) {
+        return;
+    }
+    await adapter.setObjectNotExistsAsync(`${deviceId}.lastTimeSync`, {
+        type: 'state',
+        common: { name: 'Clock was set', role: 'date', type: 'number', read: true, write: false },
+        native: {},
+    });
+    await adapter.setStateAsync(`${deviceId}.lastTimeSync`, time, true);
+}
+
+/**
  * Reads a Flower Power and writes its states
  *
  * @param deviceId the ID of the device
@@ -1252,6 +1286,7 @@ function onPacket(peripheral: PeripheralInfo): void {
         batteryPolling?.observe(peripheral.address);
         cyclingPower?.observe(peripheral.address);
         flowerPowerPolling?.observe(peripheral.address);
+        clockPolling?.observe(peripheral.address);
     }
     // While a scan of the device manager receives all devices, only the monitored ones are recorded
     if (nearby && !matchesServices(peripheral, services, manufacturerIds)) {

@@ -129,6 +129,9 @@ The sensor only hands out its values over a connection. Select the plugin **Parr
 #### Deleting old devices
 In the tab **Devices**, **Delete old devices** removes all devices that were not received for a number of days (default 30), after asking for confirmation. Devices that are assigned to a room, function or other enum, and devices whose states have settings of another adapter (e.g. history), are kept. A device that is renamed only is not kept.
 
+#### Clock of the LYWSD02
+The clock can be set by hand (see [Controlling devices](#controlling-devices)) or once a day: switch on **Set the clock once a day** in the settings of the device (gear icon in the tab **Devices**). The adapter sets the time of its host when the clock is received, tries again after 15 minutes if that fails and records the time in `lastTimeSync`. The setting appears for devices that were recognized as LYWSD02 by their data; the plugin **Xiaomi** and the Bluetooth source ble-gateway are needed.
+
 #### Controlling devices
 Some plugins can control devices. They connect to the device through the [ble-gateway](https://github.com/ioBroker/ioBroker.ble-gateway) adapter, so the Bluetooth source has to be **Shared with other adapters (ble-gateway)**. ble-gateway connects with the Bluetooth adapter of its host or with a remote radio that supports connections. The commands answer `{ result }` or `{ error }`.
 
@@ -196,6 +199,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
+- (SimonFischer04) The clock of the LYWSD02 can be set automatically once a day, switched on per device
 - (SimonFischer04) Added the plugin `cycling-power`: instantaneous power of cycling power sensors through ble-gateway (#376)
 - (SimonFischer04) Added the plugin `parrot`: values of the Parrot Flower Power through ble-gateway (#53)
 - (SimonFischer04) Delete devices that were not received for a long time, in the tab **Devices** (#306)
