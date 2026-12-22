@@ -189,6 +189,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 -->
 ### __WORK IN PROGRESS__
 - (SimonFischer04) Optional restart of the local scanner when nothing was received for a while (#643)
+- (SimonFischer04) The message `The value of "offset" is out of range` of the Bluetooth library is logged as debug instead of error (#697)
 - (SimonFischer04) Bindkeys of Xiaomi and BTHome sensors are set per device in the tab **Devices**; entries of the former tables are taken over
 - (SimonFischer04) Read the battery of the Mi Flora plant sensor through ble-gateway, switched on per device (#106)
 - (SimonFischer04) Optional reset of the RSSI to 0 for devices that are no longer received (#757)
