@@ -3,6 +3,7 @@ import type { Noble, Peripheral } from '@stoprocent/noble';
 import { createServer, type AddressInfo, type Server, type Socket } from 'net';
 import { pick } from './lib/misc';
 import { matchesServices } from './lib/nearby';
+import { ScanCycle } from './lib/scan-cycle';
 import { ScanExitCodes, type InboundMessage, type PeripheralInfo, type ScanMessage } from './lib/scanProcessInterface';
 import yargs from 'yargs';
 
@@ -36,6 +37,16 @@ const argv = yargs(process.argv.slice(2))
             type: 'boolean',
             desc: 'Report advertisements and scan responses separately instead of merging them',
             default: false,
+        },
+        scanInterval: {
+            type: 'number',
+            desc: 'Seconds from one scan window to the next, 0 to scan all the time',
+            default: 0,
+        },
+        scanDuration: {
+            type: 'number',
+            desc: 'Seconds to scan in each interval',
+            default: 30,
         },
         listenInterface: {
             alias: '-i',
@@ -188,7 +199,28 @@ async function startScanning(): Promise<void> {
     noble.on('discover', onDiscover);
     await noble.startScanningAsync(scanFilter(), true);
     isScanning = true;
+    scanCycle.start();
 }
+
+/** Stops or continues the radio between two scan windows. For the adapter the scan goes on. */
+async function setRadio(on: boolean): Promise<void> {
+    try {
+        if (on) {
+            await noble.startScanningAsync(scanFilter(), true);
+        } else {
+            await noble.stopScanningAsync();
+        }
+    } catch (error: any) {
+        await sendAsync({ type: 'error', error });
+    }
+}
+
+const scanCycle = new ScanCycle(
+    argv.scanInterval * 1000,
+    argv.scanDuration * 1000,
+    () => void setRadio(false),
+    () => void setRadio(true),
+);
 
 /**
  * The service filter for noble. Its filter drops advertisements that carry manufacturer data only, so the
@@ -208,7 +240,8 @@ async function setServices(services: string[], manufacturerIds: number[]): Promi
     }
     scanServices = services;
     scanManufacturerIds = manufacturerIds;
-    if (!isScanning) {
+    // a paused scan takes the new filter when it continues
+    if (!isScanning || scanCycle.paused) {
         return;
     }
     try {
@@ -230,6 +263,7 @@ function stopScanning(): void {
     if (!isScanning) {
         return;
     }
+    scanCycle.stop();
     noble.removeAllListeners('discover');
     void sendAsync({
         type: 'log',

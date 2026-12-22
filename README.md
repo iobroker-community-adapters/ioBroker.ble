@@ -118,6 +118,9 @@ In the tab **Devices**, the gear icon of a device opens its settings. If **Prese
 #### Battery of the Mi Flora
 The plant sensor does not send its battery level, the adapter has to connect to it. Switch on **Read battery once a day** in the settings of the device (gear icon in the tab **Devices**). The state `battery` is then updated once a day while the sensor is received; after a failed attempt the adapter tries again after 15 minutes. This needs the Bluetooth source ble-gateway.
 
+#### Scanning in intervals
+By default the adapter scans all the time. With **Scan interval [s]** it scans only for **Scan duration per interval [s]** (default 30) once in each interval, so that other programs can use the Bluetooth adapter in between. Devices are only received during a window, so make it longer than the interval in which your devices send. Events such as button presses are missed during the pause. Choose a presence detection or RSSI reset time longer than the scan interval. This applies to the Bluetooth adapter of this host; a standalone scan server takes `--scanInterval` and `--scanDuration`.
+
 #### Controlling devices
 Some plugins can control devices. They connect to the device through the [ble-gateway](https://github.com/ioBroker/ioBroker.ble-gateway) adapter, so the Bluetooth source has to be **Shared with other adapters (ble-gateway)**. ble-gateway connects with the Bluetooth adapter of its host or with a remote radio that supports connections. The commands answer `{ result }` or `{ error }`.
 
@@ -185,6 +188,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
+- (SimonFischer04) Optional scanning in intervals instead of all the time (#654)
 - (SimonFischer04) Read the battery of the Mi Flora plant sensor through ble-gateway, switched on per device (#106)
 - (SimonFischer04) Optional reset of the RSSI to 0 for devices that are no longer received (#757)
 - (SimonFischer04) Presence detection per device, set up in the tab **Devices**: state `present` (#29)

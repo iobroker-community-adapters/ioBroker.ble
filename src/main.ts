@@ -521,6 +521,15 @@ function startScanProcess(): void {
     if (separateScanResponses) {
         args.push('--separateScanResponses');
     }
+    const interval = adapter.config.scanInterval ?? 0;
+    const duration = adapter.config.scanDuration ?? 30;
+    if (interval > 0) {
+        if (duration > 0 && duration < interval) {
+            args.push('--scanInterval', String(interval), '--scanDuration', String(duration));
+        } else {
+            adapter.log.warn('The scan duration must be shorter than the scan interval, scanning all the time');
+        }
+    }
     adapter.log.info(`starting scanner process on hci${hciId}...`);
     scanProcess = fork(path.join(__dirname, 'scanProcess'), args, {
         stdio: ['pipe', 'pipe', 'pipe', 'ipc'],
