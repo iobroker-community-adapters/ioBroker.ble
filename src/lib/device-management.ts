@@ -165,7 +165,7 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
         // the devices that are, or have something that is, in a room, function or other enum
         const inEnum = new Set(
             Object.values(enums)
-                .flatMap(e => (e.common.members as string[] | undefined) ?? [])
+                .flatMap(e => e.common.members ?? [])
                 .filter(id => id.startsWith(this.full('')))
                 .map(id => id.slice(this.full('').length).split('.')[0]),
         );
