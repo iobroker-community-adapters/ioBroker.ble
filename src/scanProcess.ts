@@ -183,25 +183,6 @@ function onDiscover(peripheral?: Peripheral): void {
     });
 }
 
-let isScanning = false;
-async function startScanning(): Promise<void> {
-    if (isScanning) {
-        return;
-    }
-    await sendAsync({ type: 'connected' });
-    await sendAsync({
-        type: 'log',
-        message: scanServices.length
-            ? `starting scan for services ${JSON.stringify(scanServices)}`
-            : 'starting scan for all devices',
-    });
-    // We must allow duplicates in order to support
-    noble.on('discover', onDiscover);
-    await noble.startScanningAsync(scanFilter(), true);
-    isScanning = true;
-    scanCycle.start();
-}
-
 /** Stops or continues the radio between two scan windows. For the adapter the scan goes on. */
 async function setRadio(on: boolean): Promise<void> {
     try {
@@ -221,6 +202,25 @@ const scanCycle = new ScanCycle(
     () => void setRadio(false),
     () => void setRadio(true),
 );
+
+let isScanning = false;
+async function startScanning(): Promise<void> {
+    if (isScanning) {
+        return;
+    }
+    await sendAsync({ type: 'connected' });
+    await sendAsync({
+        type: 'log',
+        message: scanServices.length
+            ? `starting scan for services ${JSON.stringify(scanServices)}`
+            : 'starting scan for all devices',
+    });
+    // We must allow duplicates in order to support
+    noble.on('discover', onDiscover);
+    await noble.startScanningAsync(scanFilter(), true);
+    isScanning = true;
+    scanCycle.start();
+}
 
 /**
  * The service filter for noble. Its filter drops advertisements that carry manufacturer data only, so the
