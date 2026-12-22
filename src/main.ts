@@ -800,7 +800,7 @@ function scanBlocker(): 'notReady' | 'busy' | null {
 }
 
 /**
- * The plugin that understands the data of a peripheral; an enabled one first (e.g. the alias "mi-flora")
+ * The plugin that understands the data of a peripheral; an enabled one first
  *
  * @param peripheral the peripheral
  */
@@ -950,7 +950,6 @@ async function addDevices(
             native,
             withPlugins(
                 adapter.config.pluginList,
-                adapter.config.plugins,
                 newPlugins.map(p => p.name),
             ),
         );

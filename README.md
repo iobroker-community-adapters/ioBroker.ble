@@ -33,7 +33,7 @@ First select the **Bluetooth source**, where the BLE advertisements come from:
 
 Settings of older versions keep working: the source is derived from them. A new instance uses a running ble-gateway instance of the same host, if there is one.
 
-In **Plugins**, select the plugins that decode the data of your devices (see below); they add their services themselves. Plugins that are not in the list, such as `mi-flora`, can be entered in **Further plugins**. Settings of older versions list all plugins as text: the ones of the list move there once. In **Monitored services**, enter the UUIDs of further advertised services you want to record (as found in the nRF Connect app), or `*` for all.
+In **Plugins**, select the plugins that decode the data of your devices (see below); they add their services themselves. Settings of older versions list the plugins as text: they move into the list once, `mi-flora` becomes `xiaomi`. In **Monitored services**, enter the UUIDs of further advertised services you want to record (as found in the nRF Connect app), or `*` for all.
 
 ### Devices
 The tab **Devices** of the settings lists the recorded devices with their signal strength and values. They can be renamed and deleted there.
@@ -78,7 +78,6 @@ If you have any device transmitting specially encoded information via advertisem
   * [Flower Care plant sensor](https://xiaomi-mi.com/sockets-and-sensors/xiaomi-huahuacaocao-flower-care-smart-monitor/)
   * [Mijia Temperature and Humidity sensor](https://www.banggood.com/Xiaomi-Mijia-Bluetooth-Thermometer-Hygrometer-with-LCD-Screen-Magnetic-Suction-Wall-Stickers-p-1232396.html?cur_warehouse=USA)
   * [Mosquito Repellent](https://www.aliexpress.com/item/32883859984.html)
-* `"mi-flora"`: Original plugin for the flower care plant sensor, now aliased to `"xiaomi"`
 * `"ruuvi-tag"`: [Ruuvi Tag](https://tag.ruuvi.com/) multisensor with firmware versions v1 and v2. **Untested, please give feedback!** 
 * `"eddystone"`: [Eddystone](https://github.com/google/eddystone) beacons (service data `feaa`): UID, URL, unencrypted TLM and EID frames.
 * `"switchbot"`: SwitchBot Meter-family temperature, humidity, and battery advertisements (`fd3d` or `0d00`).
@@ -191,6 +190,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
+- (SimonFischer04) Removed the setting **Further plugins**: all plugins are in the list, `mi-flora` became `xiaomi`
 - (SimonFischer04) Added the plugin `cycling-power`: instantaneous power of cycling power sensors through ble-gateway (#376)
 - (SimonFischer04) Delete devices that were not received for a long time, in the tab **Devices** (#306)
 - (SimonFischer04) The message `The value of "offset" is out of range` of the Bluetooth library is logged as debug instead of error (#697)

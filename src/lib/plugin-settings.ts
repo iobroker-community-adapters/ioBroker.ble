@@ -1,6 +1,6 @@
 /**
- * The plugins in the settings: the ones of the list (pluginList) and further names in a text field (plugins).
- * Older settings have only the text field.
+ * The plugins in the settings are the ones of the list (pluginList). Older settings name them in a text field
+ * (plugins), which the settings page does not show anymore: its content is moved into the list once.
  */
 
 /** The plugins the settings offer in the list, in lower case as the settings store them */
@@ -34,52 +34,49 @@ export function pluginNames(value: unknown): string[] {
         .filter((name, i, all) => name !== '' && all.indexOf(name) === i);
 }
 
+/** Former names that are not offered anymore */
+const ALIASES: Readonly<Record<string, string>> = { 'mi-flora': 'xiaomi' };
+
+/**
+ * The plugins of the settings that exist
+ *
+ * @param names lower case plugin names
+ */
+function selectable(names: string[]): string[] {
+    return pluginNames(names.map(name => ALIASES[name] ?? name)).filter(name => SELECTABLE_PLUGINS.includes(name));
+}
+
 /**
  * The plugins switched on in the settings
  *
  * @param pluginList the setting pluginList: the plugins selected in the list
- * @param plugins the setting plugins: further names, comma separated
+ * @param plugins the setting plugins of older versions, comma separated
  */
 export function enabledPluginNames(pluginList: unknown, plugins: unknown): string[] {
-    return pluginNames([...pluginNames(pluginList), ...pluginNames(plugins)]);
+    return selectable([...pluginNames(pluginList), ...pluginNames(plugins)]);
 }
 
 /**
- * The settings with more plugins: the ones the list offers go there, the others into the text field
+ * The settings with more plugins in the list
  *
  * @param pluginList the setting pluginList
- * @param plugins the setting plugins
  * @param added the names of the plugins to switch on
  */
-export function withPlugins(
-    pluginList: unknown,
-    plugins: unknown,
-    added: string[],
-): { pluginList: string[]; plugins: string } {
-    const list = pluginNames(pluginList);
-    const further = pluginNames(plugins);
-    for (const name of pluginNames(added)) {
-        if (list.includes(name) || further.includes(name)) {
-            continue;
-        }
-        (SELECTABLE_PLUGINS.includes(name) ? list : further).push(name);
-    }
-    return { pluginList: list.sort(), plugins: further.join(', ') };
+export function withPlugins(pluginList: unknown, added: string[]): { pluginList: string[]; plugins: string } {
+    return { pluginList: enabledPluginNames(pluginList, added).sort(), plugins: '' };
 }
 
 /**
- * Older settings list all plugins in the text field: the ones the list offers move there
+ * Older settings name the plugins in the text field: they move into the list, unknown names are dropped
  *
  * @param pluginList the setting pluginList
  * @param plugins the setting plugins
- * @returns the changed settings, or undefined when nothing moves
+ * @returns the changed settings, or undefined when the text field is empty
  */
 export function migratePluginSettings(
     pluginList: unknown,
     plugins: unknown,
 ): { pluginList: string[]; plugins: string } | undefined {
-    if (!pluginNames(plugins).some(name => SELECTABLE_PLUGINS.includes(name))) {
-        return undefined;
-    }
-    return withPlugins(pluginList, '', pluginNames(plugins));
+    const names = pluginNames(plugins);
+    return names.length ? withPlugins(pluginList, names) : undefined;
 }
