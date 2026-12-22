@@ -1,6 +1,7 @@
 import _default from './_default';
 import bthome from './bthome';
 import cometBlue from './comet-blue';
+import cyclingPower from './cycling-power';
 import miFlora from './mi-flora';
 import type { Plugin } from './plugin';
 import qingping from './qingping';
@@ -31,6 +32,7 @@ export default [
     bthome,
     qingping,
     cometBlue,
+    cyclingPower,
     parrot,
     _default,
 ] as Plugin[];

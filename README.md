@@ -88,6 +88,7 @@ If you have any device transmitting specially encoded information via advertisem
 * `"atc"`: Temperature, humidity, battery level and voltage from unencrypted ATC1441 and PVVX Custom advertisements (`181a`).
 * `"magicswitchbot"`: Battery level and password status from MagicSwitchBot advertisements (manufacturer data, company identifier `0x0502`). The device can be switched with the command `runMagicSwitchBotAction`, see [Controlling devices](#controlling-devices).
 * `"igrill"`: Discovers the Weber iGrill mini by its advertised 128-bit service UUID. Enable **Allow creation of devices without advertised data** and **Accept new devices** to record the first advertisement. The advertisement provides identity and RSSI only; temperatures are not read.
+* `"cycling-power"`: Sensors with the Cycling Power service (`1818`), see [Cycling power](#cycling-power). Enable **Allow creation of devices without advertised data** if the sensor sends no data.
 * `"parrot"`: Parrot Flower Power plant sensors, see [Parrot Flower Power](#parrot-flower-power). Enable **Allow creation of devices without advertised data** if the sensor sends no data.
 * `"comet-blue"`: Eurotronic Comet Blue thermostats: read temperatures and change setpoints, see [Controlling devices](#controlling-devices).
 * `"bthome"`: Sensors using the [BTHome](https://bthome.io) protocol. For now this is limited to the `v2` revision of the protocol and does not support encrypted packets.
@@ -119,8 +120,12 @@ In the tab **Devices**, the gear icon of a device opens its settings. If **Prese
 #### Battery of the Mi Flora
 The plant sensor does not send its battery level, the adapter has to connect to it. Switch on **Read battery once a day** in the settings of the device (gear icon in the tab **Devices**). The state `battery` is then updated once a day while the sensor is received; after a failed attempt the adapter tries again after 15 minutes. This needs the Bluetooth source ble-gateway.
 
+#### Cycling power
+Power sensors (crank arms, pedals, smart trainers) only send their values over a connection. Select the plugin **Cycling Power**, record the sensor and switch on **Measure cycling power** in its settings (gear icon in the tab **Devices**). While the sensor is received, the adapter connects and writes the instantaneous power to `cyclingPower`. After 10 s without a value it disconnects. This needs the Bluetooth source ble-gateway.
+
 #### Parrot Flower Power
 The sensor only hands out its values over a connection. Select the plugin **Parrot Flower Power**, record the sensor and switch on **Read values every 15 minutes** in its settings (gear icon in the tab **Devices**). The adapter then writes `moisture`, `temperature`, `sunlight` (daily light integral) and `battery`; after a failed attempt it tries again after 5 minutes. This needs the Bluetooth source ble-gateway.
+
 #### Deleting old devices
 In the tab **Devices**, **Delete old devices** removes all devices that were not received for a number of days (default 30), after asking for confirmation. Devices that are assigned to a room, function or other enum, and devices whose states have settings of another adapter (e.g. history), are kept. A device that is renamed only is not kept.
 
@@ -191,6 +196,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
+- (SimonFischer04) Added the plugin `cycling-power`: instantaneous power of cycling power sensors through ble-gateway (#376)
 - (SimonFischer04) Added the plugin `parrot`: values of the Parrot Flower Power through ble-gateway (#53)
 - (SimonFischer04) Delete devices that were not received for a long time, in the tab **Devices** (#306)
 - (SimonFischer04) The message `The value of "offset" is out of range` of the Bluetooth library is logged as debug instead of error (#697)

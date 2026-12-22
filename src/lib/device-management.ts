@@ -379,6 +379,18 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
                   },
               }
             : {};
+        const isPowerSensor = object?.native?.sensor === 'cycling-power';
+        const power: Record<string, ConfigItemAny> = isPowerSensor
+            ? {
+                  measurePower: {
+                      type: 'checkbox',
+                      label: t('Measure cycling power'),
+                      help: t('Measure power help'),
+                      newLine: true,
+                      xs: 12,
+                  },
+              }
+            : {};
         const isFlowerPower = object?.native?.sensor === 'flower-power';
         const flowerPower: Record<string, ConfigItemAny> = isFlowerPower
             ? {
@@ -422,6 +434,7 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
                         xs: 12,
                     },
                     ...battery,
+                    ...power,
                     ...flowerPower,
                     bindkey: {
                         type: 'password',
@@ -437,6 +450,7 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
                     enabled: !!rule,
                     ...(rule ?? DEFAULT_PRESENCE_RULE),
                     readBattery: object?.native?.readBattery === true,
+                    measurePower: object?.native?.measurePower === true,
                     readValues: object?.native?.readValues === true,
                     bindkey,
                 },
@@ -459,6 +473,7 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
                 native: {
                     presence: next,
                     ...(isPlantSensor ? { readBattery: !!form.readBattery } : {}),
+                    ...(isPowerSensor ? { measurePower: !!form.measurePower } : {}),
                     ...(isFlowerPower ? { readValues: !!form.readValues } : {}),
                     // only a change: an empty value switches off a key of the old settings table
                     ...(nextKey !== bindkey ? { bindkey: nextKey && this.adapter.encrypt(nextKey) } : {}),
