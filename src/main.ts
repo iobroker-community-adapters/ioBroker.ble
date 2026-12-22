@@ -8,6 +8,7 @@ import { BleDeviceManagement } from './lib/device-management';
 import { DevicePresence, parsePresenceRule } from './lib/device-presence';
 import { readMiFloraBattery } from './plugins/lib/mi_flora_battery';
 import { parseAddress } from './plugins/lib/device_commands';
+import { CyclingPower } from './plugins/lib/cycling_power';
 import { getBindkey, remainingTable, setDeviceBindkey } from './plugins/lib/bindkeys';
 import { RssiExpiry } from './lib/rssi-expiry';
 import {
@@ -87,6 +88,8 @@ const ignoredNewDeviceIDs = new Set<string>();
 let presence: DevicePresence | undefined;
 /** Asks the devices for their battery, for which this is switched on */
 let batteryPolling: BatteryPolling | undefined;
+/** Measures the power sensors, for which this is switched on */
+let cyclingPower: CyclingPower | undefined;
 /** Resets the RSSI of devices that are no longer received, if the setting is on */
 let rssiExpiry: RssiExpiry | undefined;
 
@@ -214,6 +217,7 @@ const adapter = utils.adapter({
         unloading = true;
         presence?.stop();
         batteryPolling?.stop();
+        cyclingPower?.stop();
         rssiExpiry?.stop();
         // The admin may still ask (e.g. for the devices) while the instance stops: the answer cannot be sent anymore
         adapter.removeAllListeners('message');
@@ -1011,6 +1015,7 @@ async function startRssiExpiry(): Promise<void> {
 /** Starts what the settings of the device objects ask for: presence, battery reading and bindkeys */
 async function startPresence(): Promise<void> {
     batteryPolling = new BatteryPolling(readBattery, message => adapter.log.warn(message));
+    cyclingPower = createCyclingPower();
     presence = new DevicePresence({
         setTimeout: (callback, ms) => adapter.setTimeout(callback, ms),
         clearTimeout: timer => adapter.clearTimeout(timer),
@@ -1038,10 +1043,12 @@ function onDeviceObjectChange(id: string, obj: ioBroker.Object | null | undefine
     if (!obj) {
         presence?.remove(deviceId);
         batteryPolling?.configure(deviceId, false);
+        cyclingPower?.configure(deviceId, false);
         setDeviceBindkey(deviceId, undefined);
     } else if (obj.type === 'device') {
         void presence?.configure(deviceId, parsePresenceRule(obj.native?.presence));
         batteryPolling?.configure(deviceId, obj.native?.readBattery === true);
+        cyclingPower?.configure(deviceId, obj.native?.measurePower === true);
         const bindkey: unknown = obj.native?.bindkey;
         if (typeof bindkey === 'string') {
             setDeviceBindkey(deviceId, bindkey && adapter.decrypt(bindkey));
@@ -1109,6 +1116,40 @@ async function migrateBindkeys(): Promise<Partial<ioBroker.AdapterConfig>> {
     return changes;
 }
 
+/** The connections to the power sensors, which write the state "cyclingPower" */
+function createCyclingPower(): CyclingPower {
+    return new CyclingPower({
+        connect: deviceId => {
+            if (!gatewayClient) {
+                throw new Error('Measuring needs the Bluetooth source ble-gateway');
+            }
+            return gatewayClient.gattConnect(parseAddress(deviceId));
+        },
+        write: (deviceId, watts) => void writePower(deviceId, watts).catch(e => adapter.log.warn(e.message)),
+        warn: message => adapter.log.warn(message),
+        setTimeout: (callback, ms) => adapter.setTimeout(callback, ms),
+        clearTimeout: timer => adapter.clearTimeout(timer),
+    });
+}
+
+/**
+ * Creates the state "cyclingPower" of a device if necessary and sets it
+ *
+ * @param deviceId the ID of the device
+ * @param watts the instantaneous power
+ */
+async function writePower(deviceId: string, watts: number): Promise<void> {
+    if (unloading) {
+        return;
+    }
+    await adapter.setObjectNotExistsAsync(`${deviceId}.cyclingPower`, {
+        type: 'state',
+        common: { name: 'Power', role: 'value.power', type: 'number', unit: 'W', read: true, write: false },
+        native: {},
+    });
+    await adapter.setStateChangedAsync(`${deviceId}.cyclingPower`, watts, true);
+}
+
 /**
  * Reads the battery of a plant sensor and writes the state "battery"
  *
@@ -1164,6 +1205,7 @@ function onPacket(peripheral: PeripheralInfo): void {
     // Reading needs a GATT connection, which only the ble-gateway offers
     if (gatewayClient) {
         batteryPolling?.observe(peripheral.address);
+        cyclingPower?.observe(peripheral.address);
     }
     // While a scan of the device manager receives all devices, only the monitored ones are recorded
     if (nearby && !matchesServices(peripheral, services, manufacturerIds)) {
