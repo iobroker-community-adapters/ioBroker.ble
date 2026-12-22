@@ -88,6 +88,7 @@ If you have any device transmitting specially encoded information via advertisem
 * `"atc"`: Temperature, humidity, battery level and voltage from unencrypted ATC1441 and PVVX Custom advertisements (`181a`).
 * `"magicswitchbot"`: Battery level and password status from MagicSwitchBot advertisements (manufacturer data, company identifier `0x0502`). The device can be switched with the command `runMagicSwitchBotAction`, see [Controlling devices](#controlling-devices).
 * `"igrill"`: Discovers the Weber iGrill mini by its advertised 128-bit service UUID. Enable **Allow creation of devices without advertised data** and **Accept new devices** to record the first advertisement. The advertisement provides identity and RSSI only; temperatures are not read.
+* `"cycling-power"`: Sensors with the Cycling Power service (`1818`), see [Cycling power](#cycling-power). Enable **Allow creation of devices without advertised data** if the sensor sends no data.
 * `"comet-blue"`: Eurotronic Comet Blue thermostats: read temperatures and change setpoints, see [Controlling devices](#controlling-devices).
 * `"bthome"`: Sensors using the [BTHome](https://bthome.io) protocol. For now this is limited to the `v2` revision of the protocol and does not support encrypted packets.
 * `"qingping"`: Qingping temperature and humidity sensors that broadcast their values as service data with the UUID `fdcd` (temperature, humidity, battery).
@@ -117,6 +118,9 @@ In the tab **Devices**, the gear icon of a device opens its settings. If **Prese
 
 #### Battery of the Mi Flora
 The plant sensor does not send its battery level, the adapter has to connect to it. Switch on **Read battery once a day** in the settings of the device (gear icon in the tab **Devices**). The state `battery` is then updated once a day while the sensor is received; after a failed attempt the adapter tries again after 15 minutes. This needs the Bluetooth source ble-gateway.
+
+#### Cycling power
+Power sensors (crank arms, pedals, smart trainers) only send their values over a connection. Select the plugin **Cycling Power**, record the sensor and switch on **Measure cycling power** in its settings (gear icon in the tab **Devices**). While the sensor is received, the adapter connects and writes the instantaneous power to `cyclingPower`. After 10 s without a value it disconnects. This needs the Bluetooth source ble-gateway.
 
 #### Controlling devices
 Some plugins can control devices. They connect to the device through the [ble-gateway](https://github.com/ioBroker/ioBroker.ble-gateway) adapter, so the Bluetooth source has to be **Shared with other adapters (ble-gateway)**. ble-gateway connects with the Bluetooth adapter of its host or with a remote radio that supports connections. The commands answer `{ result }` or `{ error }`.
@@ -185,6 +189,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
+- (SimonFischer04) Added the plugin `cycling-power`: instantaneous power of cycling power sensors through ble-gateway (#376)
 - (SimonFischer04) Bindkeys of Xiaomi and BTHome sensors are set per device in the tab **Devices**; entries of the former tables are taken over
 - (SimonFischer04) Read the battery of the Mi Flora plant sensor through ble-gateway, switched on per device (#106)
 - (SimonFischer04) Optional reset of the RSSI to 0 for devices that are no longer received (#757)

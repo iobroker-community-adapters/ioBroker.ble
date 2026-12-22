@@ -156,6 +156,12 @@
 							"description": "Weber iGrill mini: discovery"
 						},
 						{
+							"value": "cycling-power",
+							"label": "Cycling Power",
+							"noTranslation": true,
+							"description": "Cycling power sensors: instantaneous power through ble-gateway"
+						},
+						{
 							"value": "comet-blue",
 							"label": "Comet Blue",
 							"noTranslation": true,
