@@ -92,7 +92,7 @@ let batteryPolling: BatteryPolling | undefined;
 let rssiExpiry: RssiExpiry | undefined;
 
 /** The RSSI states that were read or written already */
-const rssiCache = new RssiCache(id => adapter.getForeignStateAsync(id));
+let rssiCache: RssiCache;
 /** How frequent the RSSI of devices should be updated */
 let rssiUpdateInterval = 0;
 
@@ -122,6 +122,8 @@ const adapter = utils.adapter({
     ready: async () => {
         // Adapter-Instanz global machen
         _.adapter = adapter;
+
+        rssiCache = new RssiCache(id => adapter.getForeignStateAsync(id));
 
         // Cache objects for 1 minute
         _.objectCache = new ObjectCache(60000);
@@ -257,7 +259,7 @@ const adapter = utils.adapter({
     stateChange: (id, state) => {
         // also the changes by others, e.g. a deleted state
         if (id.endsWith('.rssi')) {
-            rssiCache.set(id, state);
+            rssiCache?.set(id, state);
         }
         // The gateway's alive state: re-subscribes when the gateway restarts
         gatewayClient?.handleStateChange(id, state);
