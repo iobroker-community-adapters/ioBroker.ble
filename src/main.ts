@@ -3,11 +3,12 @@ import { fork, type ChildProcess } from 'node:child_process';
 import { Socket } from 'node:net';
 import * as path from 'node:path';
 import { BleGatewayClient, type BleGatewayPacket } from './lib/ble-gateway-client';
-import { BatteryPolling } from './lib/battery-polling';
+import { DevicePolling } from './lib/device-polling';
 import { BleDeviceManagement } from './lib/device-management';
 import { DevicePresence, parsePresenceRule } from './lib/device-presence';
 import { readMiFloraBattery } from './plugins/lib/mi_flora_battery';
 import { parseAddress } from './plugins/lib/device_commands';
+import { FLOWER_POWER_VALUES, readFlowerPower } from './plugins/lib/flower_power';
 import { getBindkey, remainingTable, setDeviceBindkey } from './plugins/lib/bindkeys';
 import { RssiExpiry } from './lib/rssi-expiry';
 import {
@@ -86,7 +87,9 @@ const ignoredNewDeviceIDs = new Set<string>();
 /** The state "present" of the devices that have a presence setting */
 let presence: DevicePresence | undefined;
 /** Asks the devices for their battery, for which this is switched on */
-let batteryPolling: BatteryPolling | undefined;
+let batteryPolling: DevicePolling | undefined;
+/** Reads the Flower Power sensors, for which this is switched on */
+let flowerPowerPolling: DevicePolling | undefined;
 /** Resets the RSSI of devices that are no longer received, if the setting is on */
 let rssiExpiry: RssiExpiry | undefined;
 
@@ -214,6 +217,7 @@ const adapter = utils.adapter({
         unloading = true;
         presence?.stop();
         batteryPolling?.stop();
+        flowerPowerPolling?.stop();
         rssiExpiry?.stop();
         // The admin may still ask (e.g. for the devices) while the instance stops: the answer cannot be sent anymore
         adapter.removeAllListeners('message');
@@ -1010,7 +1014,17 @@ async function startRssiExpiry(): Promise<void> {
 
 /** Starts what the settings of the device objects ask for: presence, battery reading and bindkeys */
 async function startPresence(): Promise<void> {
-    batteryPolling = new BatteryPolling(readBattery, message => adapter.log.warn(message));
+    const warn = (message: string): void => void adapter.log.warn(message);
+    batteryPolling = new DevicePolling(readBattery, warn, {
+        what: 'read the battery of',
+        intervalMs: 24 * 3600_000,
+        retryMs: 15 * 60_000,
+    });
+    flowerPowerPolling = new DevicePolling(readPlantValues, warn, {
+        what: 'read the Flower Power',
+        intervalMs: 15 * 60_000,
+        retryMs: 5 * 60_000,
+    });
     presence = new DevicePresence({
         setTimeout: (callback, ms) => adapter.setTimeout(callback, ms),
         clearTimeout: timer => adapter.clearTimeout(timer),
@@ -1038,10 +1052,12 @@ function onDeviceObjectChange(id: string, obj: ioBroker.Object | null | undefine
     if (!obj) {
         presence?.remove(deviceId);
         batteryPolling?.configure(deviceId, false);
+        flowerPowerPolling?.configure(deviceId, false);
         setDeviceBindkey(deviceId, undefined);
     } else if (obj.type === 'device') {
         void presence?.configure(deviceId, parsePresenceRule(obj.native?.presence));
         batteryPolling?.configure(deviceId, obj.native?.readBattery === true);
+        flowerPowerPolling?.configure(deviceId, obj.native?.readValues === true);
         const bindkey: unknown = obj.native?.bindkey;
         if (typeof bindkey === 'string') {
             setDeviceBindkey(deviceId, bindkey && adapter.decrypt(bindkey));
@@ -1110,6 +1126,35 @@ async function migrateBindkeys(): Promise<Partial<ioBroker.AdapterConfig>> {
 }
 
 /**
+ * Reads a Flower Power and writes its states
+ *
+ * @param deviceId the ID of the device
+ */
+async function readPlantValues(deviceId: string): Promise<void> {
+    const client = gatewayClient;
+    if (!client || unloading) {
+        return;
+    }
+    const values = await readFlowerPower({ connect: address => client.gattConnect(address) }, parseAddress(deviceId));
+    // the adapter may have stopped, or the device may be deleted, meanwhile
+    if (unloading || !(await adapter.getObjectAsync(deviceId))) {
+        return;
+    }
+    for (const { id, name, role, unit } of FLOWER_POWER_VALUES) {
+        const value = values[id];
+        if (value === undefined) {
+            continue;
+        }
+        await adapter.setObjectNotExistsAsync(`${deviceId}.${id}`, {
+            type: 'state',
+            common: { name, role, unit, type: 'number', read: true, write: false },
+            native: {},
+        });
+        await adapter.setStateAsync(`${deviceId}.${id}`, value, true);
+    }
+}
+
+/**
  * Reads the battery of a plant sensor and writes the state "battery"
  *
  * @param deviceId the ID of the device
@@ -1164,6 +1209,7 @@ function onPacket(peripheral: PeripheralInfo): void {
     // Reading needs a GATT connection, which only the ble-gateway offers
     if (gatewayClient) {
         batteryPolling?.observe(peripheral.address);
+        flowerPowerPolling?.observe(peripheral.address);
     }
     // While a scan of the device manager receives all devices, only the monitored ones are recorded
     if (nearby && !matchesServices(peripheral, services, manufacturerIds)) {

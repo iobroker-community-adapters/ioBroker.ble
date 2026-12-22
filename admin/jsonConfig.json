@@ -156,6 +156,12 @@
 							"description": "Weber iGrill mini: discovery"
 						},
 						{
+							"value": "parrot",
+							"label": "Parrot Flower Power",
+							"noTranslation": true,
+							"description": "Flower Power plant sensors, read through ble-gateway"
+						},
+						{
 							"value": "comet-blue",
 							"label": "Comet Blue",
 							"noTranslation": true,
