@@ -1262,8 +1262,8 @@ function handleScanProcessError(err: Error): void {
     } else if (/NODE_MODULE_VERSION/.test(err.message) && adapter.supportsFeature?.('CONTROLLER_NPM_AUTO_REBUILD')) {
         terminate('A dependency requires a rebuild.', 13);
     } else if (err.message.includes(`The value of "offset" is out of range`)) {
-        // ignore, this happens in noble sometimes
-        (adapter?.log ?? console).error(err.message);
+        // noble sometimes fails to parse a packet (abandonware/noble#84): that packet is lost, nothing else
+        (adapter?.log ?? console).debug(`Bluetooth scanner: ${err.message}`);
     } else if (err.message.includes('EAFNOSUPPORT')) {
         terminate(
             'Unsupported Address Family (EAFNOSUPPORT). If ioBroker is running in a Docker container, make sure that the container uses host mode networking.',
