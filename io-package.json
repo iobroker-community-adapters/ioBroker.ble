@@ -194,6 +194,7 @@
     "xiaomiBindkeys": "",
     "bthomeBindkeys": "",
     "allowEmptyDevices": false,
+    "scanRestartMinutes": 0,
     "rssiThrottle": 0,
     "rssiTimeoutSeconds": 0
   },

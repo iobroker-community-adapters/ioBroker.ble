@@ -44,6 +44,8 @@
 	"Service data UUIDs as HEX codes (e.g. fe95) or full UUIDs, comma separated. * monitors all services. The plugins add their services themselves.": "UUIDs dos dados de serviço como códigos HEX (p. ex. fe95) ou UUIDs completos, separados por vírgulas. * monitoriza todos os serviços. Os plugins acrescentam os seus serviços sozinhos.",
 	"Reset RSSI after inactivity [s]": "Repor RSSI após inatividade [s]",
 	"Set the RSSI to 0 when nothing was received from a device for this time. 0 switches this off.": "Definir o RSSI como 0 quando nada for recebido de um dispositivo durante este tempo. 0 desativa.",
+	"Restart the scanner after inactivity [min]": "Reiniciar o scanner após inatividade [min]",
+	"Restart the local scanner when nothing was received for this time. 0 switches this off.": "Reiniciar o scanner local quando nada for recebido durante este tempo. 0 desativa.",
 	"RSSI update interval [ms]": "Intervalo de atualização do RSSI [ms]",
 	"Too frequent updates can slow down the admin.": "Atualizações muito frequentes podem tornar o admin mais lento.",
 	"Allow creation of devices without advertised data": "Criar dispositivos sem dados anunciados",

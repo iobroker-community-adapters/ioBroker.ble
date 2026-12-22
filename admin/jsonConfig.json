@@ -318,6 +318,19 @@
 					"lg": 4,
 					"xl": 4
 				},
+				"scanRestartMinutes": {
+					"type": "number",
+					"min": 0,
+					"max": 1440,
+					"hidden": "data.mode === 'gateway' || data.mode === 'remote' || data.mode === 'none'",
+					"label": "Restart the scanner after inactivity [min]",
+					"help": "Restart the local scanner when nothing was received for this time. 0 switches this off.",
+					"xs": 12,
+					"sm": 12,
+					"md": 6,
+					"lg": 4,
+					"xl": 4
+				},
 				"allowEmptyDevices": {
 					"type": "checkbox",
 					"label": "Allow creation of devices without advertised data",

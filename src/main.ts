@@ -35,6 +35,7 @@ import {
 } from './lib/nearby';
 import { ObjectCache } from './lib/object-cache';
 import { enabledPluginNames, migratePluginSettings, withPlugins } from './lib/plugin-settings';
+import { ScanWatchdog } from './lib/scan-watchdog';
 import {
     ScanExitCodes,
     getMessageReviver,
@@ -101,6 +102,8 @@ let unloading = false;
 
 /** A reference to the scanning process */
 let scanProcess: ChildProcess | undefined;
+/** Restarts the local scan when it does not deliver anything anymore, if the setting is on */
+let scanWatchdog: ScanWatchdog | undefined;
 /** The connection to the scan server on another computer */
 let socket: Socket | undefined;
 /** Receives the advertisements from a ble-gateway instance instead of scanning ourselves */
@@ -209,6 +212,7 @@ const adapter = utils.adapter({
     // is called when adapter shuts down - callback has to be called under any circumstances!
     unload: callback => {
         unloading = true;
+        scanWatchdog?.stop();
         presence?.stop();
         batteryPolling?.stop();
         rssiExpiry?.stop();
@@ -507,7 +511,25 @@ async function startLocalScan(): Promise<void> {
             );
         }
     }
+    const minutes = adapter.config.scanRestartMinutes ?? 0;
+    if (minutes > 0) {
+        scanWatchdog = new ScanWatchdog(timers, Math.min(1440, minutes) * 60_000, restartScanProcess);
+    }
     startScanProcess();
+}
+
+/** The scan can stop delivering without an error: a new process starts it again */
+function restartScanProcess(): void {
+    const old = scanProcess;
+    if (unloading || !old) {
+        return;
+    }
+    adapter.log.warn(`Nothing received for ${adapter.config.scanRestartMinutes} minutes, restarting the scanner`);
+    scanProcess = undefined;
+    old.removeAllListeners('exit').removeAllListeners('message');
+    // the Bluetooth adapter is free again when the old process has ended
+    old.once('exit', startScanProcess);
+    old.kill();
 }
 
 function startScanProcess(): void {
@@ -533,6 +555,7 @@ function startScanProcess(): void {
         }
     });
     scanProcess.on('message', getMessageReviver(handleMessage));
+    scanWatchdog?.start();
 }
 
 // ---- Scan server on another computer ----------------------------------------------------------
@@ -710,6 +733,7 @@ function handleMessage(message: ScanMessage): void {
             setConnected(false);
             break;
         case 'discover':
+            scanWatchdog?.seen();
             onPacket(message.peripheral);
             break;
         case 'driverState':
