@@ -196,6 +196,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
+- (SimonFischer04) `info.driverState` shows `driverError` when the Bluetooth driver cannot be loaded, and the log names Node.js version and platform
 - (SimonFischer04) Added the plugin `cycling-power`: instantaneous power of cycling power sensors through ble-gateway (#376)
 - (SimonFischer04) Added the plugin `parrot`: values of the Parrot Flower Power through ble-gateway (#53)
 - (SimonFischer04) Delete devices that were not received for a long time, in the tab **Devices** (#306)

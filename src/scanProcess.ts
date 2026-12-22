@@ -331,7 +331,12 @@ async function loadNoble(): Promise<void> {
             noble = (noble as any)({ extended: false });
         }
     } catch (error: any) {
-        await sendAsync({ type: 'fatal', error });
+        const reason = `Could not load the Bluetooth driver on Node.js ${process.version} (${process.platform}/${process.arch}): ${(error as Error).message}`;
+        // without the adapter as parent there is nobody to send it to
+        if (!process.send) {
+            console.error(reason);
+        }
+        await sendAsync({ type: 'fatal', error: new Error(reason) });
         process.exit(ScanExitCodes.RequireNobleFailed);
     }
 }
