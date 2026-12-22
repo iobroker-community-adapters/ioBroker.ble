@@ -17,7 +17,7 @@ declare global {
 			hciDevice: number | string;
 			/** The plugins selected in the list, in lower case, e.g. ["bthome", "xiaomi"] (missing in older settings) */
 			pluginList: string[];
-			/** Further plugin names, comma separated. Older settings have all plugins here. */
+			/** Plugin names of older settings, comma separated; moved into pluginList once */
 			plugins: string;
 			/** Bindkeys of encrypted Xiaomi MiBeacon devices: JSON list of { address, key }. Stored encrypted. */
 			xiaomiBindkeys?: string;

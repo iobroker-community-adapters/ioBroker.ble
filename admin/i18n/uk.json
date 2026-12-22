@@ -29,8 +29,6 @@
 	"SwitchBot Meter thermometers: temperature, humidity, battery": "Термометри SwitchBot Meter: температура, вологість, батарея",
 	"Xiaomi Mi Scale V1 and V2: weight": "Xiaomi Mi Scale V1 та V2: вага",
 	"Xiaomi MiBeacon sensors, e.g. Flower Care (Mi Flora), Mijia thermometer": "Датчики Xiaomi MiBeacon, наприклад Flower Care (Mi Flora), термометр Mijia",
-	"Further plugins": "Інші плагіни",
-	"Names of plugins that are not in the list, comma separated": "Назви плагінів, яких немає у списку, через кому",
 	"Monitored services": "Відстежувані сервіси",
 	"Service data UUIDs as HEX codes (e.g. fe95) or full UUIDs, comma separated. * monitors all services. The plugins add their services themselves.": "UUID даних сервісів у вигляді HEX-кодів (наприклад, fe95) або повні UUID через кому. * відстежує всі сервіси. Плагіни додають свої сервіси самі.",
 	"Reset RSSI after inactivity [s]": "Скидати RSSI після бездіяльності [с]",
