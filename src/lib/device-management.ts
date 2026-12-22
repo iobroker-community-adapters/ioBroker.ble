@@ -13,6 +13,7 @@ import type { AdapterInstance } from '@iobroker/adapter-core';
 import { DEFAULT_PRESENCE_RULE, parsePresenceRule } from './device-presence';
 import { join, t } from './i18n';
 import { staleDevices } from './stale-devices';
+import { parseBindkey } from '../plugins/lib/bindkeys';
 import { manufacturerText, serviceText, type NearbyDevice } from './nearby';
 
 /** What the device manager needs from the adapter */
@@ -378,6 +379,8 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
                   },
               }
             : {};
+        const stored: unknown = object?.native?.bindkey;
+        const bindkey = typeof stored === 'string' && stored ? this.adapter.decrypt(stored) : '';
         const form = await context.showForm(
             {
                 type: 'panel',
@@ -407,6 +410,13 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
                         xs: 12,
                     },
                     ...battery,
+                    bindkey: {
+                        type: 'password',
+                        label: t('Bindkey'),
+                        help: t('Bindkey help'),
+                        newLine: true,
+                        xs: 12,
+                    },
                 },
             },
             {
@@ -414,6 +424,7 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
                     enabled: !!rule,
                     ...(rule ?? DEFAULT_PRESENCE_RULE),
                     readBattery: object?.native?.readBattery === true,
+                    bindkey,
                 },
                 title: t('Device settings'),
             },
@@ -422,12 +433,21 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
             return { refresh: 'none' };
         }
         const next = form.enabled ? parsePresenceRule(form) : null;
+        const input = String(form.bindkey ?? '').trim();
+        const nextKey = input ? parseBindkey(input) : '';
         if (next === undefined) {
             await context.showMessage(t('Invalid presence values'));
+        } else if (nextKey === undefined) {
+            await context.showMessage(t('Invalid bindkey'));
         } else {
             // the adapter follows the changes of the device objects
             await this.adapter.extendObjectAsync(id, {
-                native: { presence: next, ...(isPlantSensor ? { readBattery: !!form.readBattery } : {}) },
+                native: {
+                    presence: next,
+                    ...(isPlantSensor ? { readBattery: !!form.readBattery } : {}),
+                    // only a change: an empty value switches off a key of the old settings table
+                    ...(nextKey !== bindkey ? { bindkey: nextKey && this.adapter.encrypt(nextKey) } : {}),
+                },
             });
         }
         return { refresh: 'none' };

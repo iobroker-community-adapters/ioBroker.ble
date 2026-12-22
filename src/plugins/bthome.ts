@@ -1,4 +1,5 @@
 import { Global as _ } from '../lib/global';
+import { getBindkey } from './lib/bindkeys';
 import {
     BTHomeAdvertisement,
     type BTHomeBinarySensorData,
@@ -17,43 +18,38 @@ interface BTHomeContext {
     readonly events: readonly BTHomeEvent[];
 }
 
+/** The counter of the last authenticated packet of each key, older or repeated packets are ignored */
+const lastCounters = new Map<string, number>();
+/** The table of the settings, a change forgets the counters */
+let loadedTable: string | undefined;
+
 interface BTHomeDevice extends BTHomeCredentials {
-    /** The counter of the last authenticated packet, older or repeated packets are ignored */
-    lastCounter?: number;
+    /** Identifies the device and its key */
+    id: string;
 }
 
-let loadedBindkeyConfig: string | undefined;
-const devices = new Map<string, BTHomeDevice>();
-
 /**
- * The credentials of a device, from the setting bthomeBindkeys: a JSON list of { address, key }
+ * The credentials of a device, if it has a bindkey
  *
  * @param address the Bluetooth address of the device
  */
 function findDevice(address: string | undefined): BTHomeDevice | undefined {
-    const config = _.adapter.config.bthomeBindkeys;
-    if (config !== loadedBindkeyConfig) {
-        loadedBindkeyConfig = config;
-        devices.clear();
-        try {
-            const rows: unknown = JSON.parse(config || '[]');
-            if (Array.isArray(rows)) {
-                for (const row of rows) {
-                    if (typeof row?.address !== 'string' || typeof row?.key !== 'string') {
-                        continue;
-                    }
-                    const mac = row.address.trim().replace(/[:-]/g, '').toLowerCase();
-                    const key = row.key.trim().replace(/-/g, '');
-                    if (/^[0-9a-f]{12}$/.test(mac) && /^[0-9a-f]{32}$/i.test(key) && !devices.has(mac)) {
-                        devices.set(mac, { mac: Buffer.from(mac, 'hex'), key: Buffer.from(key, 'hex') });
-                    }
-                }
-            }
-        } catch {
-            _.adapter.log.warn('BTHome bindkey configuration is invalid.');
-        }
+    if (_.adapter.config.bthomeBindkeys !== loadedTable) {
+        loadedTable = _.adapter.config.bthomeBindkeys;
+        lastCounters.clear();
     }
-    return address ? devices.get(address.replace(/[:-]/g, '').toLowerCase()) : undefined;
+    let key: string | undefined;
+    try {
+        key = address ? getBindkey(address, _.adapter.config.bthomeBindkeys) : undefined;
+    } catch {
+        _.adapter.log.warn('BTHome bindkey configuration is invalid.');
+    }
+    // BTHome knows only keys of 16 bytes
+    if (!address || key?.length !== 32) {
+        return;
+    }
+    const mac = address.replace(/[:-]/g, '').toLowerCase();
+    return { id: `${mac} ${key}`, mac: Buffer.from(mac, 'hex'), key: Buffer.from(key, 'hex') };
 }
 
 function parseAdvertisement(data: Buffer, device?: BTHomeDevice): BTHomeAdvertisement | undefined {
@@ -103,16 +99,21 @@ const plugin: Plugin<BTHomeContext> = {
         _.adapter.log.debug(`bthome >> got data: ${data.toString('hex')}`);
 
         const device = findDevice(peripheral.address);
+        // Without the key nothing can be read, but the device is recorded, so that the key can be entered there
+        if (!device && data.length && data[0] & 1 && data[0] >>> 5 === 2) {
+            return { multilevelSensors: [], binarySensors: [], specialSensors: [], events: [] };
+        }
         const advertisement = parseAdvertisement(data, device);
         if (!advertisement) {
             return;
         }
         if (device && advertisement.encryptionCounter !== undefined) {
             // only authenticated packets with a higher counter than the last one are accepted
-            if (device.lastCounter !== undefined && advertisement.encryptionCounter <= device.lastCounter) {
+            const lastCounter = lastCounters.get(device.id);
+            if (lastCounter !== undefined && advertisement.encryptionCounter <= lastCounter) {
                 return;
             }
-            device.lastCounter = advertisement.encryptionCounter;
+            lastCounters.set(device.id, advertisement.encryptionCounter);
         }
 
         return {
