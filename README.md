@@ -120,6 +120,8 @@ The plant sensor does not send its battery level, the adapter has to connect to 
 
 #### Scanning in intervals
 By default the adapter scans all the time. With **Scan interval [s]** it scans only for **Scan duration per interval [s]** (default 30) once in each interval, so that other programs can use the Bluetooth adapter in between. Devices are only received during a window, so make it longer than the interval in which your devices send. Events such as button presses are missed during the pause. Choose a presence detection or RSSI reset time longer than the scan interval. This applies to the Bluetooth adapter of this host; a standalone scan server takes `--scanInterval` and `--scanDuration`.
+#### Deleting old devices
+In the tab **Devices**, **Delete old devices** removes all devices that were not received for a number of days (default 30), after asking for confirmation. Devices that are assigned to a room, function or other enum, and devices whose states have settings of another adapter (e.g. history), are kept. A device that is renamed only is not kept.
 
 #### Controlling devices
 Some plugins can control devices. They connect to the device through the [ble-gateway](https://github.com/ioBroker/ioBroker.ble-gateway) adapter, so the Bluetooth source has to be **Shared with other adapters (ble-gateway)**. ble-gateway connects with the Bluetooth adapter of its host or with a remote radio that supports connections. The commands answer `{ result }` or `{ error }`.
@@ -189,6 +191,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 -->
 ### __WORK IN PROGRESS__
 - (SimonFischer04) Optional scanning in intervals instead of all the time (#654)
+- (SimonFischer04) Delete devices that were not received for a long time, in the tab **Devices** (#306)
 - (SimonFischer04) The message `The value of "offset" is out of range` of the Bluetooth library is logged as debug instead of error (#697)
 - (SimonFischer04) Bindkeys of Xiaomi and BTHome sensors are set per device in the tab **Devices**; entries of the former tables are taken over
 - (SimonFischer04) Read the battery of the Mi Flora plant sensor through ble-gateway, switched on per device (#106)
