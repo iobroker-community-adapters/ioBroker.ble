@@ -4,6 +4,7 @@
 
 import type {} from '../lib/adapter-config';
 import { Global as _ } from '../lib/global';
+import { getBindkey } from './lib/bindkeys';
 import type { PeripheralInfo } from '../lib/scanProcessInterface';
 import { XiaomiAdvertisement, type XiaomiEvent } from './lib/xiaomi_protocol';
 import { parseAddress } from './lib/device_commands';
@@ -14,38 +15,19 @@ interface XiaomiContext {
     event?: XiaomiEvent;
 }
 
-let loadedBindkeyConfig: string | undefined;
-const bindkeys = new Map<string, Buffer>();
-
 /**
- * The bindkey of a device, from the setting xiaomiBindkeys: a JSON list of { address, key }
+ * The bindkey of a device
  *
  * @param mac the MAC address of the device, 12 hex digits in lower case
  */
 function findBindkey(mac: string): Buffer | undefined {
-    const config = _.adapter.config.xiaomiBindkeys;
-    if (config !== loadedBindkeyConfig) {
-        loadedBindkeyConfig = config;
-        bindkeys.clear();
-        try {
-            const rows: unknown = JSON.parse(config || '[]');
-            if (Array.isArray(rows)) {
-                for (const row of rows) {
-                    if (typeof row?.address !== 'string' || typeof row?.key !== 'string') {
-                        continue;
-                    }
-                    const address = row.address.trim().replace(/[:-]/g, '').toLowerCase();
-                    const key = row.key.trim();
-                    if (/^[0-9a-f]{12}$/.test(address) && /^(?:[0-9a-f]{24}|[0-9a-f]{32})$/i.test(key)) {
-                        bindkeys.set(address, Buffer.from(key, 'hex'));
-                    }
-                }
-            }
-        } catch {
-            _.adapter.log.warn('Xiaomi bindkey configuration is invalid.');
-        }
+    let key: string | undefined;
+    try {
+        key = getBindkey(mac, _.adapter.config.xiaomiBindkeys);
+    } catch {
+        _.adapter.log.warn('Xiaomi bindkey configuration is invalid.');
     }
-    return bindkeys.get(mac);
+    return key ? Buffer.from(key, 'hex') : undefined;
 }
 
 function parseAdvertisementEvent(data: Buffer, address: string): XiaomiEvent | undefined {
