@@ -1,9 +1,15 @@
-/** Reads the battery of the devices that have to be asked for it, now and then while they are received */
+/** Asks devices for values they do not advertise, now and then while they are received */
 
-const INTERVAL_MS = 24 * 3600_000;
-const RETRY_MS = 15 * 60_000;
+export interface PollingOptions {
+    /** Completes the warning "Could not <what> <device>" */
+    what: string;
+    /** Time between two successful reads */
+    intervalMs: number;
+    /** Time until the next try after a failed one */
+    retryMs: number;
+}
 
-export class BatteryPolling {
+export class DevicePolling {
     /** The enabled devices and when they are due */
     private readonly due = new Map<string, number>();
     /** Gateways have few connections: one device after the other */
@@ -12,6 +18,7 @@ export class BatteryPolling {
     public constructor(
         private readonly read: (deviceId: string) => Promise<void>,
         private readonly warn: (message: string) => void,
+        private readonly options: PollingOptions,
         private readonly now: () => number = Date.now,
     ) {}
 
@@ -44,12 +51,12 @@ export class BatteryPolling {
             if (!this.due.has(deviceId)) {
                 return;
             }
-            let wait = INTERVAL_MS;
+            let wait = this.options.intervalMs;
             try {
                 await this.read(deviceId);
             } catch (e) {
-                wait = RETRY_MS;
-                this.warn(`Could not read the battery of ${deviceId}: ${(e as Error).message}`);
+                wait = this.options.retryMs;
+                this.warn(`Could not ${this.options.what} ${deviceId}: ${(e as Error).message}`);
             }
             if (this.due.has(deviceId)) {
                 this.due.set(deviceId, this.now() + wait);

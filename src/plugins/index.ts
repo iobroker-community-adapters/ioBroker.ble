@@ -7,6 +7,7 @@ import type { Plugin } from './plugin';
 import qingping from './qingping';
 import ruuviTag from './ruuvi-tag';
 import mopeka from './mopeka';
+import parrot from './parrot';
 import govee from './govee';
 import atc from './atc';
 import magicSwitchBot from './magicswitchbot';
@@ -32,5 +33,6 @@ export default [
     qingping,
     cometBlue,
     cyclingPower,
+    parrot,
     _default,
 ] as Plugin[];

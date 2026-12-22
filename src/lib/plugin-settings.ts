@@ -16,6 +16,7 @@ export const SELECTABLE_PLUGINS: readonly string[] = [
     'magicswitchbot',
     'igrill',
     'cycling-power',
+    'parrot',
     'mi-scale',
     'switchbot',
     'eddystone',

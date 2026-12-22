@@ -1,17 +1,18 @@
 import { expect } from 'chai';
-import { BatteryPolling } from './battery-polling';
+import { DevicePolling } from './device-polling';
 
-describe('battery polling => ', () => {
-    it('reads once a day and retries after 15 minutes', async () => {
+describe('device polling => ', () => {
+    it('reads in the interval and retries after a failure', async () => {
         let time = 1_000_000;
         let fail = true;
         const reads: string[] = [];
-        const polling = new BatteryPolling(
+        const polling = new DevicePolling(
             id => {
                 reads.push(id);
                 return fail ? Promise.reject(new Error('out of range')) : Promise.resolve();
             },
             () => {},
+            { what: 'read', intervalMs: 24 * 3600_000, retryMs: 15 * 60_000 },
             () => time,
         );
         const observe = async (after: number): Promise<number> => {

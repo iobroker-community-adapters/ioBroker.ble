@@ -391,6 +391,18 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
                   },
               }
             : {};
+        const isFlowerPower = object?.native?.sensor === 'flower-power';
+        const flowerPower: Record<string, ConfigItemAny> = isFlowerPower
+            ? {
+                  readValues: {
+                      type: 'checkbox',
+                      label: t('Read values every 15 minutes'),
+                      help: t('Read values help'),
+                      newLine: true,
+                      xs: 12,
+                  },
+              }
+            : {};
         const stored: unknown = object?.native?.bindkey;
         const bindkey = typeof stored === 'string' && stored ? this.adapter.decrypt(stored) : '';
         const form = await context.showForm(
@@ -423,6 +435,7 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
                     },
                     ...battery,
                     ...power,
+                    ...flowerPower,
                     bindkey: {
                         type: 'password',
                         label: t('Bindkey'),
@@ -438,6 +451,7 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
                     ...(rule ?? DEFAULT_PRESENCE_RULE),
                     readBattery: object?.native?.readBattery === true,
                     measurePower: object?.native?.measurePower === true,
+                    readValues: object?.native?.readValues === true,
                     bindkey,
                 },
                 title: t('Device settings'),
@@ -460,6 +474,7 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
                     presence: next,
                     ...(isPlantSensor ? { readBattery: !!form.readBattery } : {}),
                     ...(isPowerSensor ? { measurePower: !!form.measurePower } : {}),
+                    ...(isFlowerPower ? { readValues: !!form.readValues } : {}),
                     // only a change: an empty value switches off a key of the old settings table
                     ...(nextKey !== bindkey ? { bindkey: nextKey && this.adapter.encrypt(nextKey) } : {}),
                 },
