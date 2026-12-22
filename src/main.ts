@@ -36,6 +36,7 @@ import {
 } from './lib/nearby';
 import { ObjectCache } from './lib/object-cache';
 import { enabledPluginNames, migratePluginSettings, withPlugins } from './lib/plugin-settings';
+import { RssiCache } from './lib/rssi-cache';
 import {
     ScanExitCodes,
     getMessageReviver,
@@ -90,6 +91,8 @@ let batteryPolling: BatteryPolling | undefined;
 /** Resets the RSSI of devices that are no longer received, if the setting is on */
 let rssiExpiry: RssiExpiry | undefined;
 
+/** The RSSI states that were read or written already */
+const rssiCache = new RssiCache(id => adapter.getForeignStateAsync(id));
 /** How frequent the RSSI of devices should be updated */
 let rssiUpdateInterval = 0;
 
@@ -252,6 +255,10 @@ const adapter = utils.adapter({
 
     // is called if a subscribed state changes
     stateChange: (id, state) => {
+        // also the changes by others, e.g. a deleted state
+        if (id.endsWith('.rssi')) {
+            rssiCache.set(id, state);
+        }
         // The gateway's alive state: re-subscribes when the gateway restarts
         gatewayClient?.handleStateChange(id, state);
         if (/options\.allowNewDevices$/.test(id) && state != undefined && !state.ack) {
@@ -1272,7 +1279,8 @@ async function onDiscover(
     });
     rssiExpiry?.seen(`${adapter.namespace}.${deviceId}.rssi`);
     // update RSSI information
-    const rssiState = await adapter.getStateAsync(`${deviceId}.rssi`);
+    const rssiId = `${adapter.namespace}.${deviceId}.rssi`;
+    const rssiState = await rssiCache.get(rssiId);
     if (
         rssiState == null ||
         // the device is back after its RSSI was reset
@@ -1281,6 +1289,8 @@ async function onDiscover(
         rssiState.ts + rssiUpdateInterval < Date.now() // But don't update too frequently
     ) {
         _.adapter.log.debug(`updating rssi state for ${deviceId}`);
+        // before writing: the next advertisement must not write again while this one is on its way
+        rssiCache.set(rssiId, { val: peripheral.rssi, ts: Date.now() });
         await adapter.setStateAsync(`${deviceId}.rssi`, peripheral.rssi, true);
     }
 
