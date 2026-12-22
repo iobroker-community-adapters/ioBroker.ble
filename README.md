@@ -101,7 +101,7 @@ For a Govee H5072 or H5075, select the plugin `govee`. The thermometers send the
 With the pvvx firmware, choose **ATC1441** or **PVVX (Custom)** in the firmware settings and select the plugin `atc`. These formats carry temperature, humidity and battery in the same packet. The scanner must expose the Bluetooth MAC address and forward the service data `181a`. The plugin `xiaomi` stays available for the MiBeacon mode, where a battery packet can arrive separately from temperature and humidity.
 
 #### Encrypted Xiaomi MiBeacon devices
-To read authenticated Xiaomi MiBeacon v4 or v5 advertisements, select the plugin **Xiaomi** and add the Bluetooth MAC address and the 32-digit hexadecimal bindkey of the device under **Xiaomi MiBeacon bindkeys**. Use the bindkey assigned when the sensor was paired or configured. ioBroker stores the bindkeys encrypted. Exports of the configuration from Admin contain them in plain text. Without a bindkey, encrypted advertisements are ignored.
+To read authenticated Xiaomi MiBeacon v4 or v5 advertisements, select the plugin **Xiaomi** and enter the 32-digit hexadecimal bindkey in the settings of the device (gear icon in the tab **Devices**). Use the bindkey assigned when the sensor was paired or configured. The bindkey is stored encrypted in the device object. Without a bindkey, encrypted advertisements are ignored. Bindkeys entered in the settings of earlier versions are moved to the devices.
 
 For thermometers that send MiBeacon v2 or v3, enter the 24-digit Xiaomi bindkey. These firmware versions send the readings encrypted but without an authentication tag, so the adapter checks the structure of the packet and accepts only temperature, humidity and battery readings within their normal ranges. Contact and other events are not decoded from v2 and v3 frames; the only exception are the button events of the Yeelight dimmers (see below).
 
@@ -165,7 +165,7 @@ sendTo('ble.0', 'runMagicSwitchBotAction', { address: 'AA:BB:CC:11:22:33', actio
 The actions are `on`, `off` and `push`. `pin` is the six-digit PIN of the device, leave it out if no PIN is set. The answer arrives when the device has accepted the action. Commands for the same device run one after the other.
 
 #### Encrypted BTHome devices
-To read encrypted BTHome v2 advertisements, select the plugin **BTHome** and add the Bluetooth MAC address and the bindkey of the device under **BTHome bindkeys**. The bindkey has 32 hexadecimal digits and can also be entered in the UUID notation used by BTHome tools. ioBroker stores the bindkeys encrypted. Exports of the configuration from Admin contain them in plain text.
+To read encrypted BTHome v2 advertisements, select the plugin **BTHome** and enter the bindkey in the settings of the device (gear icon in the tab **Devices**). The bindkey has 32 hexadecimal digits and can also be entered in the UUID notation used by BTHome tools. The bindkey is stored encrypted in the device object. Bindkeys entered in the settings of earlier versions are moved to the devices.
 
 The adapter authenticates each packet (AES-128-CCM, see the [BTHome specification](https://bthome.io/encryption/)) and accepts only packets with a higher counter than the last one. The counter is kept in memory and starts again after a restart. Devices without a bindkey keep sending unencrypted data as before. For a device with a bindkey, unencrypted and unauthenticated packets are ignored. The scanner has to provide the real Bluetooth MAC address of the device.
 
@@ -189,6 +189,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 -->
 ### __WORK IN PROGRESS__
 - (SimonFischer04) Optional scanning in intervals instead of all the time (#654)
+- (SimonFischer04) Bindkeys of Xiaomi and BTHome sensors are set per device in the tab **Devices**; entries of the former tables are taken over
 - (SimonFischer04) Read the battery of the Mi Flora plant sensor through ble-gateway, switched on per device (#106)
 - (SimonFischer04) Optional reset of the RSSI to 0 for devices that are no longer received (#757)
 - (SimonFischer04) Presence detection per device, set up in the tab **Devices**: state `present` (#29)

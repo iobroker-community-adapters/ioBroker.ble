@@ -189,47 +189,6 @@
 					"type": "text",
 					"hidden": true
 				},
-				"_xiaomiBindkeyHeading": {
-					"type": "header",
-					"text": "Xiaomi MiBeacon bindkeys",
-					"size": 4,
-					"hidden": "![...(data.pluginList || []), ...String(data.plugins || '').toLowerCase().split(',').map(p => p.trim())].some(p => ['xiaomi', 'mi-flora'].includes(p))",
-					"newLine": true,
-					"xs": 12
-				},
-				"_xiaomiBindkeyRows": {
-					"type": "table",
-					"help": "Enter the MAC address and bindkey for each encrypted Xiaomi MiBeacon device.",
-					"hidden": "![...(data.pluginList || []), ...String(data.plugins || '').toLowerCase().split(',').map(p => p.trim())].some(p => ['xiaomi', 'mi-flora'].includes(p))",
-					"doNotSave": true,
-					"defaultFunc": "try { const rows = JSON.parse(data.xiaomiBindkeys || '[]'); return Array.isArray(rows) ? rows : []; } catch { return []; }",
-					"onChange": {
-						"calculateFunc": "const rows = data._xiaomiBindkeyRows || []; data.xiaomiBindkeys = JSON.stringify(rows); return rows;"
-					},
-					"xs": 12,
-					"useCardFor": ["xs", "sm"],
-					"uniqueColumns": ["address"],
-					"items": [
-						{
-							"type": "text",
-							"attr": "address",
-							"title": "Bluetooth MAC address",
-							"default": "",
-							"validator": "/^(?:[0-9a-f]{12}|(?:[0-9a-f]{2}:){5}[0-9a-f]{2})$/i.test((data.address || '').trim())",
-							"validatorErrorText": "Enter a valid Bluetooth MAC address.",
-							"validatorNoSaveOnError": true
-						},
-						{
-							"type": "password",
-							"attr": "key",
-							"title": "Bindkey",
-							"default": "",
-							"validator": "/^(?:[0-9a-f]{24}|[0-9a-f]{32})$/i.test((data.key || '').trim())",
-							"validatorErrorText": "Enter a 24- or 32-digit hexadecimal Xiaomi bindkey.",
-							"validatorNoSaveOnError": true
-						}
-					]
-				},
 				"services": {
 					"type": "text",
 					"minRows": 2,
@@ -246,52 +205,6 @@
 				"bthomeBindkeys": {
 					"type": "text",
 					"hidden": true
-				},
-				"_bthomeBindkeyHeading": {
-					"type": "header",
-					"text": "BTHome bindkeys",
-					"size": 4,
-					"hidden": "![...(data.pluginList || []), ...String(data.plugins || '').toLowerCase().split(',').map(p => p.trim())].includes('bthome')",
-					"newLine": true,
-					"xs": 12
-				},
-				"_bthomeBindkeyRows": {
-					"type": "table",
-					"help": "Enter the MAC address and bindkey for each encrypted BTHome device.",
-					"hidden": "![...(data.pluginList || []), ...String(data.plugins || '').toLowerCase().split(',').map(p => p.trim())].includes('bthome')",
-					"doNotSave": true,
-					"defaultFunc": "try { const rows = JSON.parse(data.bthomeBindkeys || '[]'); return Array.isArray(rows) ? rows : []; } catch { return []; }",
-					"onChange": {
-						"calculateFunc": "const rows = data._bthomeBindkeyRows || []; data.bthomeBindkeys = JSON.stringify(rows); return rows;"
-					},
-					"xs": 12,
-					"useCardFor": [
-						"xs",
-						"sm"
-					],
-					"uniqueColumns": [
-						"address"
-					],
-					"items": [
-						{
-							"type": "text",
-							"attr": "address",
-							"title": "Bluetooth MAC address",
-							"default": "",
-							"validator": "/^(?:[0-9a-f]{12}|(?:[0-9a-f]{2}:){5}[0-9a-f]{2})$/i.test((data.address || '').trim())",
-							"validatorErrorText": "Enter a valid Bluetooth MAC address.",
-							"validatorNoSaveOnError": true
-						},
-						{
-							"type": "password",
-							"attr": "key",
-							"title": "Bindkey",
-							"default": "",
-							"validator": "/^(?:[0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test((data.key || '').trim())",
-							"validatorErrorText": "Enter a 32-digit hexadecimal bindkey.",
-							"validatorNoSaveOnError": true
-						}
-					]
 				},
 				"rssiThrottle": {
 					"type": "number",

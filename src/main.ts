@@ -8,6 +8,7 @@ import { BleDeviceManagement } from './lib/device-management';
 import { DevicePresence, parsePresenceRule } from './lib/device-presence';
 import { readMiFloraBattery } from './plugins/lib/mi_flora_battery';
 import { parseAddress } from './plugins/lib/device_commands';
+import { getBindkey, remainingTable, setDeviceBindkey } from './plugins/lib/bindkeys';
 import { RssiExpiry } from './lib/rssi-expiry';
 import {
     GATEWAY_ADVERTISEMENTS,
@@ -180,10 +181,12 @@ const adapter = utils.adapter({
             // Settings of older versions are completed once: js-controller restarts the instance with them
             const changes: Partial<ioBroker.AdapterConfig> = {
                 ...migratePluginSettings(adapter.config.pluginList, adapter.config.plugins),
+                ...(await migrateBindkeys()),
             };
             mode = await determineMode(changes);
             if (Object.keys(changes).length && (await storeNative(changes))) {
-                adapter.log.info(`Settings completed: ${JSON.stringify(changes)}. Restarting with them...`);
+                // only the names: the values may contain keys
+                adapter.log.info(`Settings completed: ${Object.keys(changes).join(', ')}. Restarting with them...`);
                 return;
             }
             switch (mode) {
@@ -1014,7 +1017,7 @@ async function startRssiExpiry(): Promise<void> {
 
 // ---- Presence ---------------------------------------------------------------------------------
 
-/** Starts what the settings of the device objects ask for: presence and battery reading */
+/** Starts what the settings of the device objects ask for: presence, battery reading and bindkeys */
 async function startPresence(): Promise<void> {
     batteryPolling = new BatteryPolling(readBattery, message => adapter.log.warn(message));
     presence = new DevicePresence({
@@ -1044,10 +1047,75 @@ function onDeviceObjectChange(id: string, obj: ioBroker.Object | null | undefine
     if (!obj) {
         presence?.remove(deviceId);
         batteryPolling?.configure(deviceId, false);
+        setDeviceBindkey(deviceId, undefined);
     } else if (obj.type === 'device') {
         void presence?.configure(deviceId, parsePresenceRule(obj.native?.presence));
         batteryPolling?.configure(deviceId, obj.native?.readBattery === true);
+        const bindkey: unknown = obj.native?.bindkey;
+        if (typeof bindkey === 'string') {
+            setDeviceBindkey(deviceId, bindkey && adapter.decrypt(bindkey));
+        } else {
+            setDeviceBindkey(deviceId, undefined);
+            void takeOverBindkey(deviceId).catch(e => adapter.log.warn(`bindkey of ${deviceId}: ${e.message}`));
+        }
     }
+}
+
+/** The settings of earlier versions with a table of bindkeys */
+const BINDKEY_TABLES = ['xiaomiBindkeys', 'bthomeBindkeys'] as const;
+
+/**
+ * Moves a bindkey from the tables of the settings to the object of a device that has none
+ *
+ * @param deviceId the ID of the device
+ */
+async function takeOverBindkey(deviceId: string): Promise<void> {
+    let key: string | undefined;
+    for (const table of BINDKEY_TABLES) {
+        try {
+            key ??= getBindkey(deviceId, adapter.config[table]);
+        } catch {
+            // the plugin warns about its invalid table
+        }
+    }
+    if (key) {
+        await adapter.extendObjectAsync(deviceId, { native: { bindkey: adapter.encrypt(key) } });
+    }
+}
+
+/**
+ * Takes over the bindkeys of the recorded devices and removes them from the tables of the settings
+ *
+ * @returns the changed settings
+ */
+async function migrateBindkeys(): Promise<Partial<ioBroker.AdapterConfig>> {
+    const changes: Partial<ioBroker.AdapterConfig> = {};
+    if (!BINDKEY_TABLES.some(table => adapter.config[table])) {
+        return changes;
+    }
+    const ns = `${adapter.namespace}.`;
+    const devices = await adapter.getObjectViewAsync('system', 'device', { startkey: ns, endkey: `${ns}\u9999` });
+    const done = new Set<string>();
+    for (const { id, value } of devices.rows) {
+        const deviceId = id.slice(ns.length);
+        // the key is stored in the device before its row is removed
+        if (typeof value?.native?.bindkey !== 'string') {
+            await takeOverBindkey(deviceId);
+        }
+        done.add(deviceId.replace(/[:-]/g, '').toLowerCase());
+    }
+    for (const table of BINDKEY_TABLES) {
+        try {
+            const rest = remainingTable(adapter.config[table] ?? '', mac => done.has(mac));
+            if (rest !== undefined) {
+                // these settings are stored encrypted (encryptedNative)
+                changes[table] = adapter.encrypt(rest);
+            }
+        } catch {
+            // an invalid table stays as it is
+        }
+    }
+    return changes;
 }
 
 /**
