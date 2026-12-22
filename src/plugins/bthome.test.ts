@@ -109,11 +109,13 @@ describe('encrypted BTHome advertisements => ', () => {
     });
 
     it('needs the matching bindkey and keeps unencrypted frames working for other devices', () => {
-        expect(process(encrypted, '54:48:e6:8f:80:a6')).to.be.undefined;
+        // without a key the device is recorded, but without values
+        const locked = { multilevelSensors: [], binarySensors: [], specialSensors: [], events: [] };
+        expect(process(encrypted, '54:48:e6:8f:80:a6')).to.deep.equal(locked);
         configure('00'.repeat(16));
         expect(process(encrypted)).to.be.undefined;
         configure();
-        expect(process(encrypted)).to.be.undefined;
+        expect(process(encrypted)).to.deep.equal(locked);
         expect(process(clear)).to.exist;
     });
 
