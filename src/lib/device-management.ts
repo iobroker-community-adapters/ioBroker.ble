@@ -208,10 +208,10 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
                         this.onRename(deviceId, options?.value),
                 },
                 {
-                    id: 'presence',
+                    id: 'settings',
                     icon: 'settings',
-                    description: t('Presence detection'),
-                    handler: (deviceId: string, context: ActionContext) => this.onPresence(deviceId, context),
+                    description: t('Device settings'),
+                    handler: (deviceId: string, context: ActionContext) => this.onSettings(deviceId, context),
                 },
                 {
                     id: 'delete',
@@ -286,9 +286,23 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
         return { refresh: 'devices' };
     }
 
-    private async onPresence(id: string, context: ActionContext): Promise<DeviceRefreshResponse<string>> {
+    private async onSettings(id: string, context: ActionContext): Promise<DeviceRefreshResponse<string>> {
         const object = await this.adapter.getObjectAsync(id);
         const rule = parsePresenceRule(object?.native?.presence);
+        // Plant sensors do not advertise their battery: it can be read through a connection
+        const states = (await this.readDevices()).get(id)?.states ?? [];
+        const isPlantSensor = states.some(s => s._id === this.full(`${id}.fertility`));
+        const battery: Record<string, ConfigItemAny> = isPlantSensor
+            ? {
+                  readBattery: {
+                      type: 'checkbox',
+                      label: t('Read battery once a day'),
+                      help: t('Read battery help'),
+                      newLine: true,
+                      xs: 12,
+                  },
+              }
+            : {};
         const form = await context.showForm(
             {
                 type: 'panel',
@@ -317,9 +331,17 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
                         disabled: '!data.enabled',
                         xs: 12,
                     },
+                    ...battery,
                 },
             },
-            { data: { enabled: !!rule, ...(rule ?? DEFAULT_PRESENCE_RULE) }, title: t('Presence detection') },
+            {
+                data: {
+                    enabled: !!rule,
+                    ...(rule ?? DEFAULT_PRESENCE_RULE),
+                    readBattery: object?.native?.readBattery === true,
+                },
+                title: t('Device settings'),
+            },
         );
         if (!form) {
             return { refresh: 'none' };
@@ -329,7 +351,9 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
             await context.showMessage(t('Invalid presence values'));
         } else {
             // the adapter follows the changes of the device objects
-            await this.adapter.extendObjectAsync(id, { native: { presence: next } });
+            await this.adapter.extendObjectAsync(id, {
+                native: { presence: next, ...(isPlantSensor ? { readBattery: !!form.readBattery } : {}) },
+            });
         }
         return { refresh: 'none' };
     }

@@ -3,8 +3,11 @@ import { fork, type ChildProcess } from 'node:child_process';
 import { Socket } from 'node:net';
 import * as path from 'node:path';
 import { BleGatewayClient, type BleGatewayPacket } from './lib/ble-gateway-client';
+import { BatteryPolling } from './lib/battery-polling';
 import { BleDeviceManagement } from './lib/device-management';
 import { DevicePresence, parsePresenceRule } from './lib/device-presence';
+import { readMiFloraBattery } from './plugins/lib/mi_flora_battery';
+import { parseAddress } from './plugins/lib/device_commands';
 import { RssiExpiry } from './lib/rssi-expiry';
 import {
     GATEWAY_ADVERTISEMENTS,
@@ -81,6 +84,8 @@ function autoResetAllowNewDevices(): void {
 const ignoredNewDeviceIDs = new Set<string>();
 /** The state "present" of the devices that have a presence setting */
 let presence: DevicePresence | undefined;
+/** Asks the devices for their battery, for which this is switched on */
+let batteryPolling: BatteryPolling | undefined;
 /** Resets the RSSI of devices that are no longer received, if the setting is on */
 let rssiExpiry: RssiExpiry | undefined;
 
@@ -205,6 +210,7 @@ const adapter = utils.adapter({
     unload: callback => {
         unloading = true;
         presence?.stop();
+        batteryPolling?.stop();
         rssiExpiry?.stop();
         // The admin may still ask (e.g. for the devices) while the instance stops: the answer cannot be sent anymore
         adapter.removeAllListeners('message');
@@ -999,8 +1005,9 @@ async function startRssiExpiry(): Promise<void> {
 
 // ---- Presence ---------------------------------------------------------------------------------
 
-/** Starts tracking the devices whose object has a presence setting */
+/** Starts what the settings of the device objects ask for: presence and battery reading */
 async function startPresence(): Promise<void> {
+    batteryPolling = new BatteryPolling(readBattery, message => adapter.log.warn(message));
     presence = new DevicePresence({
         setTimeout: (callback, ms) => adapter.setTimeout(callback, ms),
         clearTimeout: timer => adapter.clearTimeout(timer),
@@ -1015,7 +1022,7 @@ async function startPresence(): Promise<void> {
 }
 
 /**
- * Takes over the presence setting of a device object
+ * Takes over the settings of a device object
  *
  * @param id the full ID of a changed object
  * @param obj the object, nothing if it was deleted
@@ -1027,9 +1034,34 @@ function onDeviceObjectChange(id: string, obj: ioBroker.Object | null | undefine
     }
     if (!obj) {
         presence?.remove(deviceId);
+        batteryPolling?.configure(deviceId, false);
     } else if (obj.type === 'device') {
         void presence?.configure(deviceId, parsePresenceRule(obj.native?.presence));
+        batteryPolling?.configure(deviceId, obj.native?.readBattery === true);
     }
+}
+
+/**
+ * Reads the battery of a plant sensor and writes the state "battery"
+ *
+ * @param deviceId the ID of the device
+ */
+async function readBattery(deviceId: string): Promise<void> {
+    const client = gatewayClient;
+    if (!client || unloading) {
+        return;
+    }
+    const level = await readMiFloraBattery({ connect: address => client.gattConnect(address) }, parseAddress(deviceId));
+    // the adapter may have stopped, or the device may be deleted, meanwhile
+    if (unloading || !(await adapter.getObjectAsync(deviceId))) {
+        return;
+    }
+    await adapter.setObjectNotExistsAsync(`${deviceId}.battery`, {
+        type: 'state',
+        common: { name: 'Battery', role: 'value.battery', type: 'number', unit: '%', read: true, write: false },
+        native: {},
+    });
+    await adapter.setStateAsync(`${deviceId}.battery`, level, true);
 }
 
 /**
@@ -1061,6 +1093,10 @@ function onPacket(peripheral: PeripheralInfo): void {
     }
     collectNearby(peripheral);
     presence?.observe(peripheral.address);
+    // Reading needs a GATT connection, which only the ble-gateway offers
+    if (gatewayClient) {
+        batteryPolling?.observe(peripheral.address);
+    }
     // While a scan of the device manager receives all devices, only the monitored ones are recorded
     if (nearby && !matchesServices(peripheral, services, manufacturerIds)) {
         return;
