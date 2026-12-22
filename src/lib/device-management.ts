@@ -12,6 +12,7 @@ import {
 import type { AdapterInstance } from '@iobroker/adapter-core';
 import { DEFAULT_PRESENCE_RULE, parsePresenceRule } from './device-presence';
 import { join, t } from './i18n';
+import { staleDevices } from './stale-devices';
 import { parseBindkey } from '../plugins/lib/bindkeys';
 import { manufacturerText, serviceText, type NearbyDevice } from './nearby';
 
@@ -49,6 +50,7 @@ export interface BleDeviceApi {
 }
 
 const DEFAULT_SCAN_SECONDS = 10;
+const DEFAULT_STALE_DAYS = 30;
 /** The card shows so many values, the details show all */
 const CARD_VALUES = 4;
 
@@ -133,8 +135,81 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
                         options?: Record<string, any>,
                     ): Promise<InstanceRefreshResponse> => this.onScan(context, options?.value),
                 },
+                {
+                    id: 'deleteStale',
+                    icon: 'delete',
+                    title: t('Delete old devices'),
+                    description: t('Delete old devices'),
+                    inputBefore: {
+                        label: t('Not received for (days), empty: %s', DEFAULT_STALE_DAYS),
+                        type: 'number',
+                        defaultValue: DEFAULT_STALE_DAYS,
+                        allowEmptyValue: true,
+                        min: 1,
+                        max: 3650,
+                        step: 1,
+                    },
+                    handler: (
+                        context: ActionContext,
+                        options?: Record<string, any>,
+                    ): Promise<InstanceRefreshResponse> => this.onDeleteStale(context, options?.value),
+                },
             ],
         };
+    }
+
+    /** The devices that have not been received for so many days and that the user does not use */
+    private async findStale(days: number): Promise<string[]> {
+        const devices = await this.readDevices();
+        const rssi = await this.adapter.getStatesAsync('*.rssi');
+        const enums = await this.adapter.getForeignObjectsAsync('enum.*', 'enum');
+        // the devices that are, or have something that is, in a room, function or other enum
+        const inEnum = new Set(
+            Object.values(enums)
+                .flatMap(e => e.common.members ?? [])
+                .filter(id => id.startsWith(this.full('')))
+                .map(id => id.slice(this.full('').length).split('.')[0]),
+        );
+        return staleDevices(
+            [...devices].map(([id, { states }]) => ({
+                id,
+                lastSeen: rssi[this.full(`${id}.rssi`)]?.ts,
+                // e.g. a state that is recorded by a history adapter
+                used: inEnum.has(id) || states.some(s => Object.keys(s.common.custom ?? {}).length > 0),
+            })),
+            days,
+        );
+    }
+
+    private async onDeleteStale(context: ActionContext, value: unknown): Promise<InstanceRefreshResponse> {
+        const days = Math.max(1, Math.floor(Number(value) || DEFAULT_STALE_DAYS));
+        const found = await this.findStale(days);
+        if (!found.length) {
+            await context.showMessage(t('No old devices found'));
+            return { refresh: false };
+        }
+        if (!(await context.showConfirmation(t('Delete %s devices not received for %s days?', found.length, days)))) {
+            return { refresh: false };
+        }
+        // some may have been received while the question was open
+        const stillOld = new Set(await this.findStale(days));
+        const ids = found.filter(id => stillOld.has(id));
+        const progress = await context.openProgress(t('Delete old devices'), { indeterminate: false, value: 0 });
+        let deleted = 0;
+        try {
+            for (const id of ids) {
+                if (this.api.isUnloading()) {
+                    break;
+                }
+                await this.adapter.delObjectAsync(id, { recursive: true });
+                deleted++;
+                await progress.update({ value: Math.round((deleted / ids.length) * 100) });
+            }
+        } finally {
+            await progress.close();
+        }
+        await context.showMessage(t('Devices deleted: %s', deleted));
+        return { refresh: true };
     }
 
     protected override async loadDevices(context: DeviceLoadContext<string>): Promise<void> {
