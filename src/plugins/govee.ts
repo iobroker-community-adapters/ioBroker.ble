@@ -10,14 +10,19 @@ interface ThermometerReading {
     battery?: number;
 }
 
-function readThermometer(peripheral: PeripheralInfo): ThermometerReading | undefined {
-    const data = peripheral.advertisement?.manufacturerData;
-    if (!data || data.length < 8 || data.readUInt16LE(0) !== companyId) {
-        return;
-    }
+/** Some scanners concatenate the EC88 block with the following Apple iBeacon block */
+function isMeasurement(data: Buffer | undefined): data is Buffer {
+    return (
+        !!data &&
+        (data.length === 8 || (data.length === 33 && data.subarray(8, 12).equals(iBeaconHeader))) &&
+        data.readUInt16LE(0) === companyId
+    );
+}
 
-    // Some scanners concatenate the EC88 block with the following Apple iBeacon block.
-    if (data.length !== 8 && (data.length !== 33 || !data.subarray(8, 12).equals(iBeaconHeader))) {
+function readThermometer(peripheral: PeripheralInfo): ThermometerReading | undefined {
+    const { manufacturerData, manufacturerDataBlocks } = peripheral.advertisement ?? {};
+    const data = (manufacturerDataBlocks ?? [manufacturerData]).find(isMeasurement);
+    if (!data) {
         return;
     }
 

@@ -53,8 +53,13 @@ export type ScanMessage =
 
 export type PeripheralInfo = Pick<
     Peripheral,
-    'id' | 'uuid' | 'address' | 'addressType' | 'connectable' | 'advertisement' | 'rssi' | 'services' | 'state'
->;
+    'id' | 'uuid' | 'address' | 'addressType' | 'connectable' | 'rssi' | 'services' | 'state'
+> & {
+    advertisement: Peripheral['advertisement'] & {
+        /** All manufacturer blocks, if there are several and the advertisement arrived as raw bytes */
+        manufacturerDataBlocks?: Buffer[];
+    };
+};
 
 export function getMessageReviver<T extends Record<string, any>>(
     callback: (message: T) => void,

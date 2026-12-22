@@ -9,7 +9,7 @@ type Advertisement = PeripheralInfo['advertisement'];
  *
  * The payload may be the advertisement and the scan response concatenated. Malformed trailing data is
  * ignored, everything parsed up to that point is returned. Like noble, the last manufacturer data block
- * wins and both name types set `localName`.
+ * wins `manufacturerData` (all of several are in `manufacturerDataBlocks`) and both name types set `localName`.
  *
  * Taken over from ioBroker.ble2 (`src/lib/ad-parser.ts`, MIT), so a sender gets the same result from
  * both adapters.
@@ -21,7 +21,7 @@ export function parseAdvertisementData(raw: Buffer): Advertisement {
     const serviceData: { uuid: string; data: Buffer }[] = [];
     let localName: string | undefined;
     let txPowerLevel: number | undefined;
-    let manufacturerData: Buffer | undefined;
+    const manufacturerBlocks: Buffer[] = [];
 
     let offset = 0;
     while (offset < raw.length) {
@@ -76,7 +76,7 @@ export function parseAdvertisementData(raw: Buffer): Advertisement {
 
             case 0xff: // Manufacturer specific data
                 // Copy, so the result does not keep the whole input alive
-                manufacturerData = Buffer.from(data);
+                manufacturerBlocks.push(Buffer.from(data));
                 break;
         }
     }
@@ -84,7 +84,9 @@ export function parseAdvertisementData(raw: Buffer): Advertisement {
     return {
         localName: localName as string,
         txPowerLevel: txPowerLevel as number,
-        manufacturerData: manufacturerData as Buffer,
+        manufacturerData: manufacturerBlocks[manufacturerBlocks.length - 1],
+        // e.g. a measurement followed by an iBeacon block: the plugins that need the others find them here
+        ...(manufacturerBlocks.length > 1 ? { manufacturerDataBlocks: manufacturerBlocks } : {}),
         serviceData,
         serviceUuids,
         serviceSolicitationUuids: [],

@@ -89,8 +89,10 @@ export function matchesServices(
     if (serviceUuidsOf(peripheral).some(uuid => services.includes(uuid))) {
         return true;
     }
-    const manufacturerId = manufacturerIdOf(peripheral);
-    return manufacturerId !== undefined && manufacturerIds.includes(manufacturerId);
+    const { manufacturerData, manufacturerDataBlocks } = peripheral.advertisement ?? {};
+    return (manufacturerDataBlocks ?? [manufacturerData]).some(
+        data => Buffer.isBuffer(data) && data.length >= 2 && manufacturerIds.includes(data.readUInt16LE(0)),
+    );
 }
 
 /**
