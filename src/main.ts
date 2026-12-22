@@ -36,6 +36,7 @@ import {
 } from './lib/nearby';
 import { ObjectCache } from './lib/object-cache';
 import { enabledPluginNames, migratePluginSettings, withPlugins } from './lib/plugin-settings';
+import { CrashBackoff, isCrashSignal } from './lib/crash-restart';
 import {
     ScanExitCodes,
     getMessageReviver,
@@ -102,6 +103,7 @@ let unloading = false;
 
 /** A reference to the scanning process */
 let scanProcess: ChildProcess | undefined;
+const crashBackoff = new CrashBackoff();
 /** The connection to the scan server on another computer */
 let socket: Socket | undefined;
 /** Receives the advertisements from a ble-gateway instance instead of scanning ourselves */
@@ -525,14 +527,23 @@ function startScanProcess(): void {
         args.push('--separateScanResponses');
     }
     adapter.log.info(`starting scanner process on hci${hciId}...`);
+    const startedAt = Date.now();
     scanProcess = fork(path.join(__dirname, 'scanProcess'), args, {
         stdio: ['pipe', 'pipe', 'pipe', 'ipc'],
     }).on('exit', (code, signal) => {
         if (!unloading && !signal && code !== 0 && code !== ScanExitCodes.RequireNobleFailed) {
             adapter.log.warn('scanner process crashed, restarting...');
             setImmediate(startScanProcess);
-        } else {
-            scanProcess = undefined;
+            return;
+        }
+        scanProcess = undefined;
+        // e.g. a segmentation fault in the native part of noble. Our own kill() sends SIGTERM.
+        if (!unloading && isCrashSignal(signal)) {
+            const delay = crashBackoff.next(Date.now() - startedAt);
+            adapter.log.warn(`scanner process crashed (${signal}), restarting in ${delay / 1000} s`);
+            setConnected(false);
+            void adapter.setState('info.driverState', 'driverError', true);
+            timers.setTimeout(startScanProcess, delay);
         }
     });
     scanProcess.on('message', getMessageReviver(handleMessage));
