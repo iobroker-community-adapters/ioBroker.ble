@@ -9,34 +9,21 @@ describe('plugin settings', () => {
         expect(pluginNames(0)).to.deep.equal([]);
     });
 
-    it('switches on the plugins of the list and of the text field', () => {
-        expect(enabledPluginNames(['xiaomi'], 'mi-flora, Xiaomi')).to.deep.equal(['xiaomi', 'mi-flora']);
+    it('switches on the plugins of the list and of older settings', () => {
+        expect(enabledPluginNames(['bthome'], 'mi-flora, Xiaomi')).to.deep.equal(['bthome', 'xiaomi']);
         // settings of older versions have no list
-        expect(enabledPluginNames(undefined, 'bthome')).to.deep.equal(['bthome']);
+        expect(enabledPluginNames(undefined, 'bthome, no-such-plugin')).to.deep.equal(['bthome']);
     });
 
-    it('puts added plugins into the list when it offers them', () => {
-        expect(withPlugins(['xiaomi'], '', ['BTHome'])).to.deep.equal({
-            pluginList: ['bthome', 'xiaomi'],
-            plugins: '',
-        });
-        expect(withPlugins([], 'my-plugin', ['other', 'my-plugin'])).to.deep.equal({
-            pluginList: [],
-            plugins: 'my-plugin, other',
-        });
+    it('puts added plugins into the list', () => {
+        expect(withPlugins(['xiaomi'], ['BTHome'])).to.deep.equal({ pluginList: ['bthome', 'xiaomi'], plugins: '' });
     });
 
     it('moves the plugins of older settings into the list', () => {
-        expect(migratePluginSettings(undefined, 'xiaomi, mi-flora, bthome')).to.deep.equal({
+        expect(migratePluginSettings(undefined, 'mi-flora, bthome, my-plugin')).to.deep.equal({
             pluginList: ['bthome', 'xiaomi'],
-            plugins: 'mi-flora',
-        });
-        expect(migratePluginSettings(['xiaomi'], 'Qingping')).to.deep.equal({
-            pluginList: ['qingping', 'xiaomi'],
             plugins: '',
         });
-        // nothing to move
-        expect(migratePluginSettings(['xiaomi'], 'mi-flora')).to.be.undefined;
         expect(migratePluginSettings(['xiaomi'], '')).to.be.undefined;
     });
 });

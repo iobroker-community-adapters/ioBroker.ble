@@ -29,8 +29,6 @@
 	"SwitchBot Meter thermometers: temperature, humidity, battery": "Termometri SwitchBot Meter: temperatura, umidità, batteria",
 	"Xiaomi Mi Scale V1 and V2: weight": "Xiaomi Mi Scale V1 e V2: peso",
 	"Xiaomi MiBeacon sensors, e.g. Flower Care (Mi Flora), Mijia thermometer": "Sensori Xiaomi MiBeacon, ad es. Flower Care (Mi Flora), termometro Mijia",
-	"Further plugins": "Altri plugin",
-	"Names of plugins that are not in the list, comma separated": "Nomi dei plugin che non sono nell'elenco, separati da virgola",
 	"Monitored services": "Servizi monitorati",
 	"Service data UUIDs as HEX codes (e.g. fe95) or full UUIDs, comma separated. * monitors all services. The plugins add their services themselves.": "UUID dei dati di servizio come codici HEX (ad es. fe95) o UUID completi, separati da virgole. * monitora tutti i servizi. I plugin aggiungono da soli i loro servizi.",
 	"Reset RSSI after inactivity [s]": "Azzera RSSI dopo inattività [s]",

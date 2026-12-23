@@ -29,8 +29,6 @@
 	"SwitchBot Meter thermometers: temperature, humidity, battery": "SwitchBot Meter 温度计：温度、湿度、电池",
 	"Xiaomi Mi Scale V1 and V2: weight": "小米体重秤 V1 和 V2：体重",
 	"Xiaomi MiBeacon sensors, e.g. Flower Care (Mi Flora), Mijia thermometer": "小米 MiBeacon 传感器，例如花花草草（Mi Flora）、米家温度计",
-	"Further plugins": "其他插件",
-	"Names of plugins that are not in the list, comma separated": "不在列表中的插件名称，用逗号分隔",
 	"Monitored services": "监控的服务",
 	"Service data UUIDs as HEX codes (e.g. fe95) or full UUIDs, comma separated. * monitors all services. The plugins add their services themselves.": "服务数据 UUID，写成十六进制代码（如 fe95）或完整 UUID，用逗号分隔。* 表示监控所有服务。插件会自行添加它们的服务。",
 	"Reset RSSI after inactivity [s]": "无活动后重置 RSSI [秒]",

@@ -187,16 +187,6 @@
 					"lg": 6,
 					"xl": 6
 				},
-				"plugins": {
-					"type": "text",
-					"label": "Further plugins",
-					"help": "Names of plugins that are not in the list, comma separated",
-					"xs": 12,
-					"sm": 12,
-					"md": 6,
-					"lg": 6,
-					"xl": 6
-				},
 				"xiaomiBindkeys": {
 					"type": "text",
 					"hidden": true
