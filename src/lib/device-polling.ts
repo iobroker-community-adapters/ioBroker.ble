@@ -9,6 +9,9 @@ export interface PollingOptions {
     retryMs: number;
 }
 
+/** A read failed for a reason that does not go away by itself: it is not tried again */
+export class PermanentError extends Error {}
+
 export class DevicePolling {
     /** The enabled devices and when they are due */
     private readonly due = new Map<string, number>();
@@ -55,7 +58,7 @@ export class DevicePolling {
             try {
                 await this.read(deviceId);
             } catch (e) {
-                wait = this.options.retryMs;
+                wait = e instanceof PermanentError ? Infinity : this.options.retryMs;
                 this.warn(`Could not ${this.options.what} ${deviceId}: ${(e as Error).message}`);
             }
             if (this.due.has(deviceId)) {
