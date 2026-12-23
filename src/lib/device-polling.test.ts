@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { DevicePolling } from './device-polling';
+import { DevicePolling, PermanentError } from './device-polling';
 
 describe('device polling => ', () => {
     it('reads in the interval and retries after a failure', async () => {
@@ -32,5 +32,30 @@ describe('device polling => ', () => {
         expect(await observe(3600_000)).to.equal(3);
         polling.configure('a', false);
         expect(await observe(48 * 3600_000)).to.equal(3);
+    });
+
+    it('warns once and does not retry after a permanent failure, until it is switched on again', async () => {
+        let time = 1_000_000;
+        const warnings: string[] = [];
+        const polling = new DevicePolling(
+            () => Promise.reject(new PermanentError('not supported')),
+            message => warnings.push(message),
+            { what: 'read', intervalMs: 24 * 3600_000, retryMs: 15 * 60_000 },
+            () => time,
+        );
+        polling.configure('a', true);
+        for (let i = 0; i < 3; i++) {
+            polling.observe('a');
+            await polling.idle();
+            // any change of the device object
+            polling.configure('a', true);
+            time += 48 * 3600_000;
+        }
+        expect(warnings).to.deep.equal(['Could not read a: not supported']);
+        polling.configure('a', false);
+        polling.configure('a', true);
+        polling.observe('a');
+        await polling.idle();
+        expect(warnings).to.have.length(2);
     });
 });

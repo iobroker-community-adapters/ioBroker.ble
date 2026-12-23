@@ -1,3 +1,4 @@
+import { PermanentError } from '../../lib/device-polling';
 import type { PluginCommandContext } from '../plugin';
 import { queueForDevice } from './device_commands';
 
@@ -12,7 +13,7 @@ const CLOCK = 'ebe0ccb7-7a0a-4b0c-8a1a-6ff2997da3a6';
 export function encodeClock(date: Date, offsetMinutes: number): Buffer {
     const offsetHours = offsetMinutes / 60;
     if (!Number.isInteger(offsetHours)) {
-        throw new Error('The LYWSD02 only supports time zones with a whole number of hours');
+        throw new PermanentError('The LYWSD02 only supports time zones with a whole number of hours');
     }
     const value = Buffer.alloc(5);
     value.writeUInt32LE(Math.floor(date.getTime() / 1000));
@@ -29,6 +30,8 @@ export function encodeClock(date: Date, offsetMinutes: number): Buffer {
  */
 export function syncLywsd02Clock(context: PluginCommandContext, address: string): Promise<number> {
     return queueForDevice(address, async () => {
+        // fails for an unsupported time zone, before connecting for nothing
+        encodeClock(new Date(), -new Date().getTimezoneOffset());
         const connection = await context.connect(address);
         try {
             // the time is taken after the connection is up, it can take some seconds

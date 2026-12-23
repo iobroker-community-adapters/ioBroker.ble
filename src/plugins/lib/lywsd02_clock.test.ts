@@ -1,4 +1,5 @@
 import { expect } from 'chai';
+import { PermanentError } from '../../lib/device-polling';
 import type { PluginGattConnection } from '../plugin';
 import { encodeClock, syncLywsd02Clock } from './lywsd02_clock';
 
@@ -13,6 +14,30 @@ describe('LYWSD02 clock => ', () => {
 
     it('rejects time zones with half hours', () => {
         expect(() => encodeClock(new Date(), 330)).to.throw(/whole number of hours/);
+    });
+
+    it('does not connect in a time zone with half hours', async () => {
+        const original = Date.prototype.getTimezoneOffset;
+        Date.prototype.getTimezoneOffset = () => -330;
+        let connects = 0;
+        let error: unknown;
+        try {
+            await syncLywsd02Clock(
+                {
+                    connect: () => {
+                        connects++;
+                        return Promise.reject(new Error('connected'));
+                    },
+                },
+                'aa:bb:cc:dd:ee:ff',
+            );
+        } catch (e) {
+            error = e;
+        } finally {
+            Date.prototype.getTimezoneOffset = original;
+        }
+        expect(error).to.be.instanceOf(PermanentError);
+        expect(connects).to.equal(0);
     });
 
     it('writes the current time and disconnects', async () => {
