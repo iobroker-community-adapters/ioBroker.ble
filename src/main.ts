@@ -1042,6 +1042,8 @@ async function startPresence(): Promise<void> {
         what: 'set the clock of',
         intervalMs: 24 * 3600_000,
         retryMs: 15 * 60_000,
+        // The clocks do not know when daylight saving time begins and ends
+        dueOnChangeOf: () => new Date().getTimezoneOffset(),
     });
     presence = new DevicePresence({
         setTimeout: (callback, ms) => adapter.setTimeout(callback, ms),
