@@ -11,7 +11,12 @@ import { parseAddress } from './lib/device_commands';
 import { syncLywsd02Clock } from './lib/lywsd02_clock';
 import { type DeviceObjectDefinition, type Plugin, type StateObjectDefinition } from './plugin';
 
+/** MiBeacon product ID of the LYWSD02 clock */
+const LYWSD02 = 0x045b;
+
 interface XiaomiContext {
+    /** The device is an LYWSD02, its clock can be set */
+    clock?: boolean;
     event?: XiaomiEvent;
 }
 
@@ -108,7 +113,10 @@ const plugin: Plugin<XiaomiContext> = {
             // Still recognized: a status frame after the hour must not go to the default plugin
             recognizedPeripherals.set(peripheral.address.toLowerCase(), Date.now());
         }
-        return merged && { event: merged };
+        const clock = peripheral.advertisement?.serviceData?.some(
+            ({ uuid, data }) => uuid === 'fe95' && data.length >= 4 && data.readUInt16LE(2) === LYWSD02,
+        );
+        return merged && { event: merged, ...(clock ? { clock } : {}) };
     },
 
     defineObjects: (context: XiaomiContext) => {
@@ -119,7 +127,7 @@ const plugin: Plugin<XiaomiContext> = {
         const deviceObject: DeviceObjectDefinition = {
             // no special definitions neccessary
             common: undefined,
-            native: undefined,
+            native: context.clock ? { sensor: 'lywsd02' } : undefined,
         };
 
         // no channels
