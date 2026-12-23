@@ -157,7 +157,18 @@ sendTo('ble.0', 'syncLywsd02Clock', { address: 'AA:BB:CC:11:22:33' }, answer => 
 });
 ```
 
-Sets the clock of a Xiaomi LYWSD02 with factory firmware to the time and time zone of the ioBroker host. Time zones with half hours are not supported by the device. The adapter does not do this on its own, call it from a script with a schedule, for example once a day.
+Sets the clock of a Xiaomi LYWSD02 with factory firmware to the time and time zone of the ioBroker host. Time zones with half hours are not supported by the device. To set it automatically, see [Clock of the LYWSD02](#clock-of-the-lywsd02).
+
+**Xiaomi Mi Smart Kettle Pro** (plugin `xiaomi`, model `yunmi.kettle.v12`):
+
+```js
+sendTo('ble.0', 'readXiaomiKettlePro', { address: 'AA:BB:CC:11:22:33', token: '00112233445566778899aabbccddeeff' }, answer => {
+    log(JSON.stringify(answer)); // { result: { temperature: 64, status: 'keeping_warm' } } or { error: '...' }
+});
+```
+
+Reads the water temperature in °C and the status: `idle`, `heating`, `keeping_warm`, `cooling` or `unknown`. The kettle must be paired with your Xiaomi account; `token` is its Bluetooth token from there, 32 hexadecimal characters. The kettle cannot be switched on or off. The values are read on demand and not stored in states.
+
 **Comet Blue thermostats** (plugin `comet-blue`):
 
 ```js
@@ -203,6 +214,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
+- (SimonFischer04) Xiaomi: read water temperature and status of the Mi Smart Kettle Pro (`yunmi.kettle.v12`) through ble-gateway (#706)
 - (SimonFischer04) The clock of thermometers with pvvx firmware can be set automatically once a day, switched on per device. This clock and the one of the LYWSD02 are also set when daylight saving time begins or ends
 - (SimonFischer04) The clock of the LYWSD02 can be set automatically once a day, switched on per device
 - (SimonFischer04) Removed the setting **Further plugins**: all plugins are in the list, `mi-flora` became `xiaomi`

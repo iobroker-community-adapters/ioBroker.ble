@@ -8,6 +8,7 @@ import { getBindkey } from './lib/bindkeys';
 import type { PeripheralInfo } from '../lib/scanProcessInterface';
 import { XiaomiAdvertisement, type XiaomiEvent } from './lib/xiaomi_protocol';
 import { parseAddress } from './lib/device_commands';
+import { parseToken, readKettlePro } from './lib/kettle_pro';
 import { syncLywsd02Clock } from './lib/lywsd02_clock';
 import { type DeviceObjectDefinition, type Plugin, type StateObjectDefinition } from './plugin';
 
@@ -347,6 +348,9 @@ const plugin: Plugin<XiaomiContext> = {
             const time = await syncLywsd02Clock(context, parseAddress(message.address));
             return { time };
         },
+        /** sendTo("ble.0", "readXiaomiKettlePro", { address, token }) */
+        readXiaomiKettlePro: async (message, context) =>
+            readKettlePro(context, parseAddress(message.address), parseToken(message.token)),
     },
 };
 
