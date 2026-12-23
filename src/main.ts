@@ -11,6 +11,7 @@ import { parseAddress } from './plugins/lib/device_commands';
 import { CyclingPower } from './plugins/lib/cycling_power';
 import { FLOWER_POWER_VALUES, readFlowerPower } from './plugins/lib/flower_power';
 import { syncLywsd02Clock } from './plugins/lib/lywsd02_clock';
+import { syncPvvxClock } from './plugins/lib/pvvx_clock';
 import { getBindkey, remainingTable, setDeviceBindkey } from './plugins/lib/bindkeys';
 import { RssiExpiry } from './lib/rssi-expiry';
 import {
@@ -92,7 +93,7 @@ let presence: DevicePresence | undefined;
 let batteryPolling: DevicePolling | undefined;
 /** Reads the Flower Power sensors, for which this is switched on */
 let flowerPowerPolling: DevicePolling | undefined;
-/** Sets the LYWSD02 clocks, for which this is switched on */
+/** Sets the clocks (LYWSD02, pvvx firmware), for which this is switched on */
 let clockPolling: DevicePolling | undefined;
 /** Measures the power sensors, for which this is switched on */
 let cyclingPower: CyclingPower | undefined;
@@ -1181,7 +1182,7 @@ async function writePower(deviceId: string, watts: number): Promise<void> {
 }
 
 /**
- * Sets the clock of an LYWSD02 and writes the state "lastTimeSync"
+ * Sets the clock of an LYWSD02 or of a thermometer with pvvx firmware and writes the state "lastTimeSync"
  *
  * @param deviceId the ID of the device
  */
@@ -1190,7 +1191,9 @@ async function setClock(deviceId: string): Promise<void> {
     if (!client || unloading) {
         return;
     }
-    const time = await syncLywsd02Clock({ connect: address => client.gattConnect(address) }, parseAddress(deviceId));
+    const sensor: unknown = (await adapter.getObjectAsync(deviceId))?.native?.sensor;
+    const syncClock = sensor === 'pvvx' ? syncPvvxClock : syncLywsd02Clock;
+    const time = await syncClock({ connect: address => client.gattConnect(address) }, parseAddress(deviceId));
     // the adapter may have stopped, or the device may be deleted, meanwhile
     if (unloading || !(await adapter.getObjectAsync(deviceId))) {
         return;

@@ -403,13 +403,14 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
                   },
               }
             : {};
-        const isClock = object?.native?.sensor === 'lywsd02';
+        const isPvvx = object?.native?.sensor === 'pvvx';
+        const isClock = isPvvx || object?.native?.sensor === 'lywsd02';
         const clock: Record<string, ConfigItemAny> = isClock
             ? {
                   syncClock: {
                       type: 'checkbox',
                       label: t('Set the clock once a day'),
-                      help: t('Set clock help'),
+                      help: t(isPvvx ? 'Set pvvx clock help' : 'Set clock help'),
                       newLine: true,
                       xs: 12,
                   },
