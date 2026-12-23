@@ -409,7 +409,7 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
             ? {
                   syncClock: {
                       type: 'checkbox',
-                      label: t('Set the clock once a day'),
+                      label: t('Set the clock automatically'),
                       help: t(isPvvx ? 'Set pvvx clock help' : 'Set clock help'),
                       newLine: true,
                       xs: 12,
