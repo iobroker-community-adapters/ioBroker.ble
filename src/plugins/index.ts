@@ -12,6 +12,7 @@ import atc from './atc';
 import magicSwitchBot from './magicswitchbot';
 import iGrill from './igrill';
 import miScale from './mi-scale';
+import skyrc from './skyrc';
 import switchbot from './switchbot';
 import eddystone from './eddystone';
 import xiaomi from './xiaomi';
@@ -32,5 +33,6 @@ export default [
     cometBlue,
     cyclingPower,
     parrot,
+    skyrc,
     _default,
 ] as Plugin[];
