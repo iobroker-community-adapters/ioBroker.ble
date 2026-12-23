@@ -19,6 +19,7 @@
 	"BTHome v2, e.g. Shelly BLU, thermometers with ATC/pvvx firmware": "BTHome v2, например Shelly BLU, термометры с прошивкой ATC/pvvx",
 	"RuuviTag sensors: temperature, humidity, air pressure, movement": "Датчики RuuviTag: температура, влажность, давление, движение",
 	"Qingping temperature and humidity sensors (service data fdcd)": "Датчики температуры и влажности Qingping (данные сервиса fdcd)",
+	"SkyRC MC3000 chargers: read, start and stop charging slots": "Зарядные устройства SkyRC MC3000: чтение, запуск и остановка слотов",
 	"Comet Blue thermostats: read and set temperatures": "Термостаты Comet Blue: чтение и установка температур",
 	"Mopeka Pro Check LPG tank sensors: level, temperature, battery": "Датчики газовых баллонов Mopeka Pro Check: уровень, температура, батарея",
 	"Govee H5072 and H5075 thermometers: temperature, humidity, battery": "Термометры Govee H5072 и H5075: температура, влажность, батарея",

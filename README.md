@@ -90,6 +90,7 @@ If you have any device transmitting specially encoded information via advertisem
 * `"cycling-power"`: Sensors with the Cycling Power service (`1818`), see [Cycling power](#cycling-power). Enable **Allow creation of devices without advertised data** if the sensor sends no data.
 * `"parrot"`: Parrot Flower Power plant sensors, see [Parrot Flower Power](#parrot-flower-power). Enable **Allow creation of devices without advertised data** if the sensor sends no data.
 * `"comet-blue"`: Eurotronic Comet Blue thermostats: read temperatures and change setpoints, see [Controlling devices](#controlling-devices).
+* `"skyrc"`: SkyRC MC3000 chargers: read the charging slots, start and stop their programs, see [Controlling devices](#controlling-devices).
 * `"bthome"`: Sensors using the [BTHome](https://bthome.io) protocol. For now this is limited to the `v2` revision of the protocol and does not support encrypted packets.
 * `"qingping"`: Qingping temperature and humidity sensors that broadcast their values as service data with the UUID `fdcd` (temperature, humidity, battery).
 
@@ -169,6 +170,17 @@ sendTo('ble.0', 'setCometBlueSetpoints', { address: 'AA:BB:CC:11:22:33', pin: '0
 
 `pin` is the PIN of the thermostat as a string (`'0'` if none was set). The setpoints `manualSetpoint`, `ecoSetpoint` and `comfortSetpoint` accept 8 to 28 °C in steps of 0.5; only the given ones change. The values are read on demand and not stored in states.
 
+**SkyRC MC3000 charger** (plugin `skyrc`):
+
+```js
+sendTo('ble.0', 'readSkyrcMc3000Slot', { address: 'AA:BB:CC:11:22:33', slot: 1 }, answer => {
+    log(JSON.stringify(answer)); // { result: { slot: 1, status: 4, elapsedSeconds: 5206, voltage: 4.177, current: 0, capacity: 1273, temperature: 27 } }
+});
+sendTo('ble.0', 'controlSkyrcMc3000Slot', { address: 'AA:BB:CC:11:22:33', slot: 1, action: 'start' });
+```
+
+`slot` is 1 to 4, `action` is `start` or `stop`. The voltage is in V, the current in A, the capacity in mAh, the temperature in °C; `status` is the code of the charger. `start` runs the program that is selected on the charger for this slot: **check the program and the battery type on the charger first.** The answer arrives when the charger has confirmed the command. The values are read on demand and not stored in states.
+
 **MagicSwitchBot** (plugin `magicswitchbot`):
 
 ```js
@@ -203,6 +215,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
+- (SimonFischer04) Added the plugin `skyrc`: read, start and stop the charging slots of a SkyRC MC3000 through ble-gateway (#423)
 - (SimonFischer04) The clock of thermometers with pvvx firmware can be set automatically once a day, switched on per device. This clock and the one of the LYWSD02 are also set when daylight saving time begins or ends
 - (SimonFischer04) The clock of the LYWSD02 can be set automatically once a day, switched on per device
 - (SimonFischer04) Removed the setting **Further plugins**: all plugins are in the list, `mi-flora` became `xiaomi`
