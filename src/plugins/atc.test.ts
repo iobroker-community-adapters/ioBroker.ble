@@ -31,6 +31,7 @@ describe('ATC1441 and PVVX custom advertisements', () => {
             battery: 88,
             batteryVoltage: 2.985,
         });
+        expect(plugin.defineObjects(reading)?.device.native).to.deep.equal({ sensor: 'pvvx' });
         expect(plugin.defineObjects(reading)?.states.map(({ id }) => id)).to.have.members([
             'temperature',
             'humidity',

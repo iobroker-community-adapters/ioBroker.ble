@@ -44,6 +44,19 @@ describe('bthome plugin => ', () => {
         });
     });
 
+    it('marks a device with the default name of the pvvx firmware', () => {
+        const native = (localName?: string): unknown => {
+            const context = plugin.createContext({
+                address: 'a4:c1:38:12:34:56',
+                advertisement: { localName, serviceData: [{ uuid: 'fcd2', data: Buffer.from('4002ca09', 'hex') }] },
+            } as any);
+            return plugin.defineObjects(context)!.device.native;
+        };
+        expect(native('ATC_123456')).to.deep.equal({ sensor: 'pvvx' });
+        expect(native('Kitchen')).to.be.undefined;
+        expect(native()).to.be.undefined;
+    });
+
     it('names the levels of the light level', () => {
         const objects = plugin.defineObjects(contextOf('406401'))!;
         expect(objects.states[0].common!.states).to.deep.equal({ 0: 'dark', 1: 'twilight', 2: 'bright' });

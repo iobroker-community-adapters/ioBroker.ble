@@ -8,9 +8,12 @@ import {
     type BTHomeMultilevelSensorData,
     type SpecialSensors,
 } from './lib/bthome_protocol';
+import { hasPvvxName } from './lib/pvvx_clock';
 import { getServiceData, type DeviceObjectDefinition, type Plugin, type StateObjectDefinition } from './plugin';
 
 interface BTHomeContext {
+    /** The device has the pvvx firmware, its clock can be set */
+    readonly pvvx?: boolean;
     readonly packetId?: number;
     readonly multilevelSensors: readonly BTHomeMultilevelSensorData[];
     readonly binarySensors: readonly BTHomeBinarySensorData[];
@@ -98,10 +101,11 @@ const plugin: Plugin<BTHomeContext> = {
 
         _.adapter.log.debug(`bthome >> got data: ${data.toString('hex')}`);
 
+        const firmware = hasPvvxName(peripheral.advertisement.localName, peripheral.address) ? { pvvx: true } : {};
         const device = findDevice(peripheral.address);
         // Without the key nothing can be read, but the device is recorded, so that the key can be entered there
         if (!device && data.length && data[0] & 1 && data[0] >>> 5 === 2) {
-            return { multilevelSensors: [], binarySensors: [], specialSensors: [], events: [] };
+            return { ...firmware, multilevelSensors: [], binarySensors: [], specialSensors: [], events: [] };
         }
         const advertisement = parseAdvertisement(data, device);
         if (!advertisement) {
@@ -117,6 +121,7 @@ const plugin: Plugin<BTHomeContext> = {
         }
 
         return {
+            ...firmware,
             packetId: advertisement.packetId,
             multilevelSensors: advertisement.multilevelSensors,
             binarySensors: advertisement.binarySensors,
@@ -133,7 +138,7 @@ const plugin: Plugin<BTHomeContext> = {
         const deviceObject: DeviceObjectDefinition = {
             // no special definitions neccessary
             common: undefined,
-            native: undefined,
+            native: context.pvvx ? { sensor: 'pvvx' } : undefined,
         };
 
         // no channels

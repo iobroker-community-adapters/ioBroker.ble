@@ -7,6 +7,8 @@ export interface PollingOptions {
     intervalMs: number;
     /** Time until the next try after a failed one */
     retryMs: number;
+    /** All devices are due at once when this value changes */
+    dueOnChangeOf?: () => unknown;
 }
 
 /** A read failed for a reason that does not go away by itself: it is not tried again */
@@ -17,13 +19,16 @@ export class DevicePolling {
     private readonly due = new Map<string, number>();
     /** Gateways have few connections: one device after the other */
     private queue = Promise.resolve();
+    private lastValue: unknown;
 
     public constructor(
         private readonly read: (deviceId: string) => Promise<void>,
         private readonly warn: (message: string) => void,
         private readonly options: PollingOptions,
         private readonly now: () => number = Date.now,
-    ) {}
+    ) {
+        this.lastValue = options.dueOnChangeOf?.();
+    }
 
     /**
      * Switches the reading of a device on or off
@@ -45,6 +50,13 @@ export class DevicePolling {
      * @param deviceId the ID of the device
      */
     public observe(deviceId: string): void {
+        const value = this.options.dueOnChangeOf?.();
+        if (value !== this.lastValue) {
+            this.lastValue = value;
+            for (const id of this.due.keys()) {
+                this.due.set(id, 0);
+            }
+        }
         const due = this.due.get(deviceId);
         if (due === undefined || this.now() < due) {
             return;

@@ -65,7 +65,8 @@ const plugin: Plugin<AtcReading> = {
     isHandling: peripheral => readAtc(peripheral) != null,
     createContext: readAtc,
     defineObjects: () => ({
-        device: {},
+        // Either format can come from the pvvx firmware, whose clock can be set
+        device: { common: undefined, native: { sensor: 'pvvx' } },
         channels: undefined,
         states: Object.entries(stateDefinitions).map(([id, definition]) => ({
             id,
