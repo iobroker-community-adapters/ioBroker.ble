@@ -403,6 +403,18 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
                   },
               }
             : {};
+        const isClock = object?.native?.sensor === 'lywsd02';
+        const clock: Record<string, ConfigItemAny> = isClock
+            ? {
+                  syncClock: {
+                      type: 'checkbox',
+                      label: t('Set the clock once a day'),
+                      help: t('Set clock help'),
+                      newLine: true,
+                      xs: 12,
+                  },
+              }
+            : {};
         const stored: unknown = object?.native?.bindkey;
         const bindkey = typeof stored === 'string' && stored ? this.adapter.decrypt(stored) : '';
         const form = await context.showForm(
@@ -436,6 +448,7 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
                     ...battery,
                     ...power,
                     ...flowerPower,
+                    ...clock,
                     bindkey: {
                         type: 'password',
                         label: t('Bindkey'),
@@ -452,6 +465,7 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
                     readBattery: object?.native?.readBattery === true,
                     measurePower: object?.native?.measurePower === true,
                     readValues: object?.native?.readValues === true,
+                    syncClock: object?.native?.syncClock === true,
                     bindkey,
                 },
                 title: t('Device settings'),
@@ -475,6 +489,7 @@ export class BleDeviceManagement extends DeviceManagement<AdapterInstance> {
                     ...(isPlantSensor ? { readBattery: !!form.readBattery } : {}),
                     ...(isPowerSensor ? { measurePower: !!form.measurePower } : {}),
                     ...(isFlowerPower ? { readValues: !!form.readValues } : {}),
+                    ...(isClock ? { syncClock: !!form.syncClock } : {}),
                     // only a change: an empty value switches off a key of the old settings table
                     ...(nextKey !== bindkey ? { bindkey: nextKey && this.adapter.encrypt(nextKey) } : {}),
                 },
