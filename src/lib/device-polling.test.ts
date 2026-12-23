@@ -58,4 +58,38 @@ describe('device polling => ', () => {
         await polling.idle();
         expect(warnings).to.have.length(2);
     });
+
+    it('reads all devices once more when the watched value changes', async () => {
+        let offset = -60;
+        const reads: string[] = [];
+        const polling = new DevicePolling(
+            id => {
+                reads.push(id);
+                return Promise.resolve();
+            },
+            () => {},
+            {
+                what: 'read',
+                intervalMs: 24 * 3600_000,
+                retryMs: 15 * 60_000,
+                dueOnChangeOf: () => offset,
+            },
+            () => 1_000_000,
+        );
+        polling.configure('a', true);
+        polling.configure('b', true);
+        const observe = async (): Promise<string> => {
+            reads.length = 0;
+            for (const id of ['a', 'b', 'a', 'b', 'c']) {
+                polling.observe(id);
+                await polling.idle();
+            }
+            return reads.join();
+        };
+        expect(await observe()).to.equal('a,b');
+        expect(await observe()).to.equal('');
+        offset = -120;
+        expect(await observe()).to.equal('a,b');
+        expect(await observe()).to.equal('');
+    });
 });
