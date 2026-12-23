@@ -48,6 +48,8 @@ node blerp.js --listenPort 8734 --hciDevice 0
 Then select **Scan server on another computer** in the settings and enter its address as `host:port`, e.g. `192.168.1.20:8734`. The adapter sends the monitored services and the company identifiers of the plugins that read manufacturer data (e.g. `ruuvi-tag`) to the server and connects again when the connection is lost. Servers of older versions scan for the services of their command line (`-s fe95 ...`) only and do not receive devices that send manufacturer data only; update `blerp.js` for those.
 
 ### Advertisements from apps and other adapters
+> **Deprecated:** delivering advertisements directly to this adapter will be removed in a later major version. The [ble-gateway](https://github.com/ioBroker/ioBroker.ble-gateway) adapter takes over: apps register there as a remote radio (since ble-gateway 0.3.0), and all subscribed adapters receive their advertisements. A way for other adapters to deliver to ble-gateway is planned. Please do not build anything new on this message.
+
 Apps and other adapters can deliver the advertisements they received to the adapter - whatever Bluetooth source is selected, so a phone or a wall tablet can add the devices next to it to those the host receives. The [ioBroker.visu](https://play.google.com/store/apps/details?id=com.iobroker.visu) app for Android does it with **Forward Bluetooth to ioBroker.ble** (settings, tab Others), through the local web adapter and only while it is connected to the installation locally, never through the cloud.
 
 The message is `gateway:advertisements`, the same as that of ioBroker.ble2, so one sender serves both adapters:
@@ -90,7 +92,7 @@ If you have any device transmitting specially encoded information via advertisem
 * `"cycling-power"`: Sensors with the Cycling Power service (`1818`), see [Cycling power](#cycling-power). Enable **Allow creation of devices without advertised data** if the sensor sends no data.
 * `"parrot"`: Parrot Flower Power plant sensors, see [Parrot Flower Power](#parrot-flower-power). Enable **Allow creation of devices without advertised data** if the sensor sends no data.
 * `"comet-blue"`: Eurotronic Comet Blue thermostats: read temperatures and change setpoints, see [Controlling devices](#controlling-devices).
-* `"bthome"`: Sensors using the [BTHome](https://bthome.io) protocol. For now this is limited to the `v2` revision of the protocol and does not support encrypted packets.
+* `"bthome"`: Sensors using the [BTHome](https://bthome.io) protocol. Only the `v2` revision of the protocol is supported, unencrypted and encrypted, see [Encrypted BTHome devices](#encrypted-bthome-devices).
 * `"qingping"`: Qingping temperature and humidity sensors that broadcast their values as service data with the UUID `fdcd` (temperature, humidity, battery).
 
 For Mopeka, select the plugin `mopeka` and switch on **Accept new devices** while the sensor is discovered. The sensor sends manufacturer data only; the plugin asks for it explicitly, so it is received although the services are filtered. Many other devices use the same company identifier (`0x0059`, Nordic Semiconductor); they are not recorded, because a device that passes the filter only through its manufacturer data is recorded only by a plugin that understands it. With a scan server on another computer, `blerp.js` must be up to date for this.
@@ -203,6 +205,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
+- (SimonFischer04) Deprecated: advertisements that apps and other adapters deliver directly to this adapter (`gateway:advertisements`). They will have to go through ble-gateway; the log names the senders
 - (SimonFischer04) The clock of thermometers with pvvx firmware can be set automatically once a day, switched on per device. This clock and the one of the LYWSD02 are also set when daylight saving time begins or ends
 - (SimonFischer04) The clock of the LYWSD02 can be set automatically once a day, switched on per device
 - (SimonFischer04) Removed the setting **Further plugins**: all plugins are in the list, `mi-flora` became `xiaomi`
