@@ -7,6 +7,7 @@ import { Global as _ } from '../lib/global';
 import { getBindkey } from './lib/bindkeys';
 import type { PeripheralInfo } from '../lib/scanProcessInterface';
 import { XiaomiAdvertisement, type XiaomiEvent } from './lib/xiaomi_protocol';
+import { PacketCounters } from './lib/packet_counters';
 import { parseAddress } from './lib/device_commands';
 import { syncLywsd02Clock } from './lib/lywsd02_clock';
 import { type DeviceObjectDefinition, type Plugin, type StateObjectDefinition } from './plugin';
@@ -35,7 +36,7 @@ function findBindkey(mac: string): Buffer | undefined {
     return key ? Buffer.from(key, 'hex') : undefined;
 }
 
-function parseAdvertisementEvent(data: Buffer, address: string): XiaomiEvent | undefined {
+function parseAdvertisement(data: Buffer, address: string): XiaomiAdvertisement | undefined {
     // try to parse the data
     let advertisement: XiaomiAdvertisement;
     try {
@@ -52,8 +53,10 @@ function parseAdvertisementEvent(data: Buffer, address: string): XiaomiEvent | u
     }
 
     // succesful - return it
-    return advertisement.event;
+    return advertisement;
 }
+
+const frameCounters = new PacketCounters();
 
 // Remember devices that sent a valid event for 1h, counted from their last valid event
 const testValidity = 1000 * 3600;
@@ -85,7 +88,7 @@ const plugin: Plugin<XiaomiContext> = {
         // A status or incomplete frame can precede an event from the same device, so only a success is
         // remembered. A receiver may also deliver several frames of the service.
         const recognized = p.advertisement.serviceData.some(
-            ({ uuid, data }) => uuid === 'fe95' && parseAdvertisementEvent(data, p.address) != undefined,
+            ({ uuid, data }) => uuid === 'fe95' && parseAdvertisement(data, p.address)?.event != undefined,
         );
         if (!recognized) {
             recognizedPeripherals.delete(mac);
@@ -97,6 +100,7 @@ const plugin: Plugin<XiaomiContext> = {
 
     createContext: (peripheral: PeripheralInfo) => {
         let merged: XiaomiEvent | undefined;
+        let valid = false;
         // Some receivers collect multiple frames of the same service in order.
         // Keep the most recent value of each measurement carried in those frames.
         for (const { uuid, data } of peripheral.advertisement?.serviceData ?? []) {
@@ -104,12 +108,16 @@ const plugin: Plugin<XiaomiContext> = {
                 continue;
             }
             _.adapter.log.debug(`xiaomi >> got data: ${data.toString('hex')}`);
-            const event = parseAdvertisementEvent(data, peripheral.address);
-            if (event != undefined) {
-                Object.assign((merged ??= {}), event);
+            const advertisement = parseAdvertisement(data, peripheral.address);
+            if (advertisement?.event == undefined) {
+                continue;
+            }
+            valid = true;
+            if (!frameCounters.isOldOrRepeated(peripheral.address, advertisement.frameCounter)) {
+                Object.assign((merged ??= {}), advertisement.event);
             }
         }
-        if (merged && peripheral.address) {
+        if (valid) {
             // Still recognized: a status frame after the hour must not go to the default plugin
             recognizedPeripherals.set(peripheral.address.toLowerCase(), Date.now());
         }
@@ -341,6 +349,7 @@ const plugin: Plugin<XiaomiContext> = {
         // The event is simply the value dictionary itself
         return context.event;
     },
+    getEvents: context => Object.keys(context?.event ?? {}).filter(id => id === 'dimmerAction' || id === 'dimmerSteps'),
     commands: {
         /** sendTo("ble.0", "syncLywsd02Clock", { address }) */
         syncLywsd02Clock: async (message, context) => {

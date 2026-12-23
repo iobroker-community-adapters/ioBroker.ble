@@ -1437,15 +1437,22 @@ async function onDiscover(
     // Now fill the states with values
     if (values != null) {
         _.adapter.log.debug(`${deviceId} > got values: ${JSON.stringify(values)}`);
+        const events = plugin.getEvents?.(context) ?? [];
         // eslint-disable-next-line prefer-const
         for (let [stateId, value] of Object.entries(values)) {
+            const isEvent = events.includes(stateId);
             // Fix special chars
             stateId = stateId.replace(/[()]+/g, '').replace(' ', '_');
             // set the value if there's an object for the state
             const iobStateId = `${adapter.namespace}.${deviceId}.${stateId}`;
             if ((await _.objectCache.getObject(iobStateId)) != null) {
                 _.adapter.log.debug(`setting state ${iobStateId}`);
-                await adapter.setStateChangedAsync(iobStateId, value ?? null, true);
+                if (isEvent) {
+                    // The same button can be pressed twice in a row
+                    await adapter.setStateAsync(iobStateId, value ?? null, true);
+                } else {
+                    await adapter.setStateChangedAsync(iobStateId, value ?? null, true);
+                }
             } else {
                 _.adapter.log.warn(`skipping state ${iobStateId} because the object does not exist`);
             }

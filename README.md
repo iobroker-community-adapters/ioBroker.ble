@@ -179,6 +179,9 @@ sendTo('ble.0', 'runMagicSwitchBotAction', { address: 'AA:BB:CC:11:22:33', actio
 
 The actions are `on`, `off` and `push`. `pin` is the six-digit PIN of the device, leave it out if no PIN is set. The answer arrives when the device has accepted the action. Commands for the same device run one after the other.
 
+#### Buttons and dimmers
+Every press of a BTHome button or dimmer (`button`, `dimmer`) and of the Yeelight dimmers (`dimmerAction`) is written, also when it is the same as the one before. In scripts, react to every update of the state and not only to changes: `on({ id: 'ble.0.aa:bb:cc:11:22:33.button', change: 'any' }, ...)`. Devices send each packet several times; the copies are recognized by the counter of the packet. A BTHome button that sends neither a packet ID nor encrypted packets has no such counter: for it only changes are written.
+
 #### Encrypted BTHome devices
 To read encrypted BTHome v2 advertisements, select the plugin **BTHome** and enter the bindkey in the settings of the device (gear icon in the tab **Devices**). The bindkey has 32 hexadecimal digits and can also be entered in the UUID notation used by BTHome tools. The bindkey is stored encrypted in the device object. Bindkeys entered in the settings of earlier versions are moved to the devices.
 
@@ -203,6 +206,8 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
+- (SimonFischer04) BTHome: `dimmer` contains the direction as text and not an object
+- (SimonFischer04) BTHome and Xiaomi: every press of a button or dimmer is written, also when it is the same as the one before. Copies of a packet and older packets that arrive late are ignored
 - (SimonFischer04) The clock of thermometers with pvvx firmware can be set automatically once a day, switched on per device. This clock and the one of the LYWSD02 are also set when daylight saving time begins or ends
 - (SimonFischer04) The clock of the LYWSD02 can be set automatically once a day, switched on per device
 - (SimonFischer04) Removed the setting **Further plugins**: all plugins are in the list, `mi-flora` became `xiaomi`
