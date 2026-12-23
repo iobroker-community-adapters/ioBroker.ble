@@ -57,6 +57,31 @@ describe('bthome plugin => ', () => {
         expect(native()).to.be.undefined;
     });
 
+    it('skips the copies of a packet and reports every new press', () => {
+        // packet ID 7 and 8, the same press
+        const first = contextOf('4000073a01');
+        expect(plugin.getValues(first)).to.deep.equal({ button: 'press' });
+        expect(plugin.getEvents!(first)).to.deep.equal(['button']);
+        expect(contextOf('4000073a01')).to.be.undefined;
+        expect(plugin.getEvents!(contextOf('4000083a01'))).to.deep.equal(['button']);
+        // a late copy of the first one
+        expect(contextOf('4000073a01')).to.be.undefined;
+    });
+
+    it('names only the buttons and dimmers with an event', () => {
+        // no event of the first button, press of the second one, dimmer rotated by 3 steps, temperature
+        const context = contextOf('40000902ca093a003a013c0103');
+        const events = plugin.getEvents!(context);
+        expect(events).to.deep.equal(['button_2', 'dimmer', 'dimmer_steps']);
+        const values = plugin.getValues(context)!;
+        expect(events.map(id => values[id])).to.deep.equal(['press', 'rotate left', 3]);
+    });
+
+    it('names no events without a packet ID, as copies are not recognized then', () => {
+        expect(plugin.getEvents!(contextOf('403a01'))).to.deep.equal([]);
+        expect(contextOf('403a01')).to.exist;
+    });
+
     it('names the levels of the light level', () => {
         const objects = plugin.defineObjects(contextOf('406401'))!;
         expect(objects.states[0].common!.states).to.deep.equal({ 0: 'dark', 1: 'twilight', 2: 'bright' });

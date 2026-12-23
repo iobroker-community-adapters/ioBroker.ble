@@ -8,6 +8,7 @@ import {
     type BTHomeMultilevelSensorData,
     type SpecialSensors,
 } from './lib/bthome_protocol';
+import { PacketCounters } from './lib/packet_counters';
 import { hasPvvxName } from './lib/pvvx_clock';
 import { getServiceData, type DeviceObjectDefinition, type Plugin, type StateObjectDefinition } from './plugin';
 
@@ -15,6 +16,8 @@ interface BTHomeContext {
     /** The device has the pvvx firmware, its clock can be set */
     readonly pvvx?: boolean;
     readonly packetId?: number;
+    /** Copies of the packet are recognized, so every event is a new one */
+    readonly unique?: boolean;
     readonly multilevelSensors: readonly BTHomeMultilevelSensorData[];
     readonly binarySensors: readonly BTHomeBinarySensorData[];
     readonly specialSensors: readonly SpecialSensors[];
@@ -23,6 +26,7 @@ interface BTHomeContext {
 
 /** The counter of the last authenticated packet of each key, older or repeated packets are ignored */
 const lastCounters = new Map<string, number>();
+const packetIds = new PacketCounters();
 /** The table of the settings, a change forgets the counters */
 let loadedTable: string | undefined;
 
@@ -119,10 +123,15 @@ const plugin: Plugin<BTHomeContext> = {
             }
             lastCounters.set(device.id, advertisement.encryptionCounter);
         }
+        const { packetId } = advertisement;
+        if (packetId !== undefined && packetIds.isOldOrRepeated(peripheral.address, packetId)) {
+            return;
+        }
 
         return {
             ...firmware,
-            packetId: advertisement.packetId,
+            packetId,
+            unique: packetId !== undefined || advertisement.encryptionCounter !== undefined,
             multilevelSensors: advertisement.multilevelSensors,
             binarySensors: advertisement.binarySensors,
             specialSensors: advertisement.specialSensors,
@@ -332,12 +341,28 @@ const plugin: Plugin<BTHomeContext> = {
             duplicates.set(id, count + 1);
             const stateId = id + (count > 0 ? `_${count + 1}` : '');
 
-            ret[stateId] = evt.event ?? null;
-            if (evt.type === 'dimmer') {
+            if (evt.type === 'button') {
+                ret[stateId] = evt.event ?? null;
+            } else {
+                ret[stateId] = evt.event?.event ?? null;
                 ret[`${stateId}_steps`] = evt.event?.steps ?? null;
             }
         }
 
+        return ret;
+    },
+
+    getEvents: context => {
+        const ret: string[] = [];
+        const counts = { button: 0, dimmer: 0 };
+        for (const { type, event } of context?.unique ? context.events : []) {
+            const count = ++counts[type];
+            // Devices with several buttons send "no event" for the others
+            if (event) {
+                const id = type + (count > 1 ? `_${count}` : '');
+                ret.push(id, ...(type === 'dimmer' ? [`${id}_steps`] : []));
+            }
+        }
         return ret;
     },
 };

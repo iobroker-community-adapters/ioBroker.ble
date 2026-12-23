@@ -73,6 +73,11 @@ export interface Plugin<TContext = any> {
     defineObjects: (context: TContext) => PeripheralObjectStructure | undefined;
     /** Returns the values extracted from the peripheral */
     getValues: (context: TContext) => Record<string, any> | undefined;
+    /**
+     * The IDs of the values that are events, e.g. a button press. They are written even if the value is the same
+     * as before, so the plugin must skip the copies of a packet.
+     */
+    getEvents?: (context: TContext) => string[];
 }
 
 export function getServiceData(peripheral: PeripheralInfo, uuid: string): Buffer | undefined {
