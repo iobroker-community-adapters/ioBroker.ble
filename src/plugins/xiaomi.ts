@@ -19,6 +19,8 @@ interface XiaomiContext {
     /** The device is an LYWSD02, its clock can be set */
     clock?: boolean;
     event?: XiaomiEvent;
+    /** Values of a frame that the device sent before, they are no new events */
+    repeated?: string[];
 }
 
 /**
@@ -101,6 +103,7 @@ const plugin: Plugin<XiaomiContext> = {
     createContext: (peripheral: PeripheralInfo) => {
         let merged: XiaomiEvent | undefined;
         let valid = false;
+        const repeated = new Set<string>();
         // Some receivers collect multiple frames of the same service in order.
         // Keep the most recent value of each measurement carried in those frames.
         for (const { uuid, data } of peripheral.advertisement?.serviceData ?? []) {
@@ -113,8 +116,16 @@ const plugin: Plugin<XiaomiContext> = {
                 continue;
             }
             valid = true;
-            if (!frameCounters.isOldOrRepeated(peripheral.address, advertisement.frameCounter)) {
+            const frame = frameCounters.check(peripheral.address, advertisement.frameCounter);
+            if (frame !== 'ignore') {
                 Object.assign((merged ??= {}), advertisement.event);
+                for (const id of Object.keys(advertisement.event)) {
+                    if (frame === 'same') {
+                        repeated.add(id);
+                    } else {
+                        repeated.delete(id);
+                    }
+                }
             }
         }
         if (valid) {
@@ -124,7 +135,13 @@ const plugin: Plugin<XiaomiContext> = {
         const clock = peripheral.advertisement?.serviceData?.some(
             ({ uuid, data }) => uuid === 'fe95' && data.length >= 4 && data.readUInt16LE(2) === LYWSD02,
         );
-        return merged && { event: merged, ...(clock ? { clock } : {}) };
+        return (
+            merged && {
+                event: merged,
+                ...(clock ? { clock } : {}),
+                ...(repeated.size ? { repeated: [...repeated] } : {}),
+            }
+        );
     },
 
     defineObjects: (context: XiaomiContext) => {
@@ -349,7 +366,10 @@ const plugin: Plugin<XiaomiContext> = {
         // The event is simply the value dictionary itself
         return context.event;
     },
-    getEvents: context => Object.keys(context?.event ?? {}).filter(id => id === 'dimmerAction' || id === 'dimmerSteps'),
+    getEvents: context =>
+        ['dimmerAction', 'dimmerSteps'].filter(
+            id => context?.event && id in context.event && !context.repeated?.includes(id),
+        ),
     commands: {
         /** sendTo("ble.0", "syncLywsd02Clock", { address }) */
         syncLywsd02Clock: async (message, context) => {

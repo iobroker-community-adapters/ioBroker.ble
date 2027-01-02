@@ -16,7 +16,7 @@ interface BTHomeContext {
     /** The device has the pvvx firmware, its clock can be set */
     readonly pvvx?: boolean;
     readonly packetId?: number;
-    /** Copies of the packet are recognized, so every event is a new one */
+    /** The packet is known to be a new one, and so are its events */
     readonly unique?: boolean;
     readonly multilevelSensors: readonly BTHomeMultilevelSensorData[];
     readonly binarySensors: readonly BTHomeBinarySensorData[];
@@ -124,14 +124,15 @@ const plugin: Plugin<BTHomeContext> = {
             lastCounters.set(device.id, advertisement.encryptionCounter);
         }
         const { packetId } = advertisement;
-        if (packetId !== undefined && packetIds.isOldOrRepeated(peripheral.address, packetId)) {
+        const packet = packetId === undefined ? undefined : packetIds.check(peripheral.address, packetId);
+        if (packet === 'ignore') {
             return;
         }
 
         return {
             ...firmware,
             packetId,
-            unique: packetId !== undefined || advertisement.encryptionCounter !== undefined,
+            unique: packet ? packet === 'new' : advertisement.encryptionCounter !== undefined,
             multilevelSensors: advertisement.multilevelSensors,
             binarySensors: advertisement.binarySensors,
             specialSensors: advertisement.specialSensors,

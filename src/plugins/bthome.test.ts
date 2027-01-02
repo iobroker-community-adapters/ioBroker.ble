@@ -3,9 +3,9 @@ import { Global as _ } from '../lib/global';
 import type {} from '../lib/adapter-config';
 import plugin from './bthome';
 
-function contextOf(hex: string): any {
+function contextOf(hex: string, address = 'a4:c1:38:12:34:56'): any {
     return plugin.createContext({
-        address: 'a4:c1:38:12:34:56',
+        address,
         advertisement: { serviceData: [{ uuid: 'fcd2', data: Buffer.from(hex, 'hex') }] },
     } as any);
 }
@@ -66,6 +66,22 @@ describe('bthome plugin => ', () => {
         expect(plugin.getEvents!(contextOf('4000083a01'))).to.deep.equal(['button']);
         // a late copy of the first one
         expect(contextOf('4000073a01')).to.be.undefined;
+    });
+
+    it('names no events when a device keeps sending its last packet', () => {
+        const address = 'a4:c1:38:00:00:11';
+        const { now } = Date;
+        try {
+            expect(plugin.getEvents!(contextOf('4000143a01', address))).to.deep.equal(['button']);
+            Date.now = () => now() + 5000;
+            // The values are still updated
+            const repeated = contextOf('4000143a01', address);
+            expect(plugin.getValues(repeated)).to.deep.equal({ button: 'press' });
+            expect(plugin.getEvents!(repeated)).to.deep.equal([]);
+            expect(plugin.getEvents!(contextOf('4000153a01', address))).to.deep.equal(['button']);
+        } finally {
+            Date.now = now;
+        }
     });
 
     it('names only the buttons and dimmers with an event', () => {
