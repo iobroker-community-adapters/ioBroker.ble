@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 import type { PluginCommandContext, PluginGattConnection } from '../plugin';
+import { connectedContext } from './command_context.test';
 import { runSwitchBotAction } from './switchbot_bot';
 
 /**
@@ -28,7 +29,7 @@ function fakeBot(status?: number): { context: PluginCommandContext; log: string[
             return Promise.resolve();
         },
     };
-    return { log, context: { connect: () => Promise.resolve(connection) } };
+    return { log, context: connectedContext(connection) };
 }
 
 describe('SwitchBot Bot actions => ', () => {

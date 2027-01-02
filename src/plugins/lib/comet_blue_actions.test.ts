@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 import type { PluginCommandContext, PluginGattConnection } from '../plugin';
+import { connectedContext, testContext } from './command_context.test';
 import { parseSetpoints, readCometBlue, setCometBlueSetpoints } from './comet_blue_actions';
 
 /**
@@ -29,7 +30,7 @@ function fakeThermostat(block: string, battery?: number): { context: PluginComma
             return Promise.resolve();
         },
     };
-    return { log, context: { connect: () => Promise.resolve(connection) } };
+    return { log, context: connectedContext(connection) };
 }
 
 describe('Comet Blue actions => ', () => {
@@ -71,7 +72,7 @@ describe('Comet Blue actions => ', () => {
     });
 
     it('rejects invalid PINs and setpoints before connecting', () => {
-        const context = { connect: () => Promise.reject(new Error('must not connect')) };
+        const context = testContext(() => Promise.reject(new Error('must not connect')));
         expect(() => readCometBlue(context, address, 1234)).to.throw(/pin/);
         expect(() => parseSetpoints({ manualSetpoint: 7.5 })).to.throw(/manualSetpoint/);
         expect(() => parseSetpoints({ ecoSetpoint: 20.2 })).to.throw(/ecoSetpoint/);

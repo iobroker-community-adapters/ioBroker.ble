@@ -235,6 +235,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 -->
 ### __WORK IN PROGRESS__
 - (SimonFischer04) `skyrc`: start and stop the charging slots of a SkyRC MC3000 (#423)
+- (SimonFischer04) The commands for devices use the timers of the adapter, which end when the instance stops
 - (SimonFischer04) Added the plugin `skyrc`: read the charging slots of a SkyRC MC3000 through ble-gateway (#423)
 - (SimonFischer04) Xiaomi: read water temperature and status of the Mi Smart Kettle Pro (`yunmi.kettle.v12`) through ble-gateway (#706)
 - (SimonFischer04) BTHome: `dimmer` contains the direction as text and not an object

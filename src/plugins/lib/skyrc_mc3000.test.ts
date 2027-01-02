@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 import type { PluginCommandContext, PluginGattConnection } from '../plugin';
+import { connectedContext } from './command_context.test';
 import { controlMc3000Slot, parseSlot, readMc3000Slot } from './skyrc_mc3000';
 
 const ADDRESS = 'aa:bb:cc:11:22:33';
@@ -50,7 +51,7 @@ function fakeCharger(
             return Promise.resolve();
         },
     };
-    return { context: { connect: () => Promise.resolve(connection) }, log };
+    return { context: connectedContext(connection), log };
 }
 
 const start = '0f05020000000000000000000000000000000016';

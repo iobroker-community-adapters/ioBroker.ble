@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 import type { PeripheralInfo } from '../lib/scanProcessInterface';
+import { testContext } from './lib/command_context.test';
 import plugin from './magicswitchbot';
 
 function packet(hex: string): PeripheralInfo {
@@ -38,9 +39,7 @@ describe('MagicSwitchBot advertisements', () => {
 
 describe('MagicSwitchBot command runMagicSwitchBotAction', () => {
     const command = plugin.commands!.runMagicSwitchBotAction;
-    const context = {
-        connect: () => Promise.reject(new Error('must not connect')),
-    };
+    const context = testContext(() => Promise.reject(new Error('must not connect')));
 
     it('rejects invalid addresses, actions and PINs before connecting', async () => {
         for (const [message, error] of [

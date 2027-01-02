@@ -1,23 +1,21 @@
 import { expect } from 'chai';
 import type { PluginCommandContext } from '../plugin';
+import { connectedContext } from './command_context.test';
 import { readMiFloraBattery } from './mi_flora_battery';
 
 function context(value: string): { context: PluginCommandContext; closed: () => boolean } {
     let closed = false;
     return {
         closed: () => closed,
-        context: {
-            connect: () =>
-                Promise.resolve({
-                    subscribe: () => Promise.resolve(),
-                    write: () => Promise.resolve(),
-                    read: () => Promise.resolve(Buffer.from(value, 'hex')),
-                    disconnect: () => {
-                        closed = true;
-                        return Promise.resolve();
-                    },
-                }),
-        },
+        context: connectedContext({
+            subscribe: () => Promise.resolve(),
+            write: () => Promise.resolve(),
+            read: () => Promise.resolve(Buffer.from(value, 'hex')),
+            disconnect: () => {
+                closed = true;
+                return Promise.resolve();
+            },
+        }),
     };
 }
 

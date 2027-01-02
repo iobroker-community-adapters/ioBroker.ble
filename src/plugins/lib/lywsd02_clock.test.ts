@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 import { PermanentError } from '../../lib/device-polling';
 import type { PluginGattConnection } from '../plugin';
+import { connectedContext, testContext } from './command_context.test';
 import { encodeClock, syncLywsd02Clock } from './lywsd02_clock';
 
 describe('LYWSD02 clock => ', () => {
@@ -23,12 +24,10 @@ describe('LYWSD02 clock => ', () => {
         let error: unknown;
         try {
             await syncLywsd02Clock(
-                {
-                    connect: () => {
-                        connects++;
-                        return Promise.reject(new Error('connected'));
-                    },
-                },
+                testContext(() => {
+                    connects++;
+                    return Promise.reject(new Error('connected'));
+                }),
                 'aa:bb:cc:dd:ee:ff',
             );
         } catch (e) {
@@ -53,7 +52,7 @@ describe('LYWSD02 clock => ', () => {
             },
         } as unknown as PluginGattConnection;
         const before = Math.floor(Date.now() / 1000) * 1000;
-        const time = await syncLywsd02Clock({ connect: () => Promise.resolve(connection) }, 'aa:bb:cc:dd:ee:ff');
+        const time = await syncLywsd02Clock(connectedContext(connection), 'aa:bb:cc:dd:ee:ff');
         expect(time).to.be.within(before, Date.now());
         // the clock of this host may be in a time zone with half hours
         if (new Date().getTimezoneOffset() % 60 === 0) {

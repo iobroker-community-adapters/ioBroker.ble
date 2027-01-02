@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 import type { PluginGattConnection } from '../plugin';
+import { connectedContext } from './command_context.test';
 import { encodePvvxClock, hasPvvxName, syncPvvxClock } from './pvvx_clock';
 
 const ADDRESS = 'a4:c1:38:12:34:56';
@@ -33,7 +34,7 @@ function fakeDevice(answers: (command: Buffer) => Buffer | undefined): {
             return Promise.resolve();
         },
     } as unknown as PluginGattConnection;
-    return { log, sync: () => syncPvvxClock({ connect: () => Promise.resolve(connection) }, ADDRESS, 20) };
+    return { log, sync: () => syncPvvxClock(connectedContext(connection), ADDRESS, 20) };
 }
 
 const config = Buffer.from('5559000000000a048b003700', 'hex');

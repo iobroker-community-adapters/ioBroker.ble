@@ -1,4 +1,5 @@
 import { createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto';
+import type { AdapterTimers } from '../../lib/timers';
 import type { PluginCommandContext, PluginGattConnection } from '../plugin';
 import { queueForDevice } from './device_commands';
 
@@ -46,7 +47,10 @@ class Notifications {
     private readonly queued: Buffer[] = [];
     private receive?: (data: Buffer) => boolean;
 
-    public constructor(private readonly timeoutMs: number) {}
+    public constructor(
+        private readonly timers: AdapterTimers,
+        private readonly timeoutMs: number,
+    ) {}
 
     public push(data: Buffer): void {
         if (this.receive?.(data)) {
@@ -68,7 +72,7 @@ class Notifications {
             return Promise.resolve(this.queued.splice(index, 1)[0]);
         }
         return new Promise<Buffer>((resolve, reject) => {
-            const timer = setTimeout(() => {
+            const timer = this.timers.setTimeout(() => {
                 this.receive = undefined;
                 reject(new Error('the kettle did not answer'));
             }, timeoutMs);
@@ -77,7 +81,7 @@ class Notifications {
                     return false;
                 }
                 this.receive = undefined;
-                clearTimeout(timer);
+                this.timers.clearTimeout(timer);
                 resolve(data);
                 return true;
             };
@@ -128,10 +132,10 @@ export function readKettlePro(
     return queueForDevice(address, async () => {
         const connection = await context.connect(address);
         try {
-            const status = new Notifications(timing.statusTimeoutMs);
+            const status = new Notifications(context.timers, timing.statusTimeoutMs);
             await connection.subscribe(KETTLE_STATUS, data => status.push(data), KETTLE_SERVICE);
             // Only a status of the logged-in connection counts
-            await login(connection, token, timing, () => status.clear());
+            await login(connection, context.timers, token, timing, () => status.clear());
             const reading = await status.take(data => data.length >= 11);
             return { temperature: reading[5], status: STATUSES[reading[0]] ?? 'unknown' };
         } finally {
@@ -142,12 +146,13 @@ export function readKettlePro(
 
 async function login(
     connection: PluginGattConnection,
+    timers: AdapterTimers,
     token: Buffer,
     timing: KettleProTiming,
     beforeLastStep: () => void,
 ): Promise<void> {
-    const control = new Notifications(timing.answerTimeoutMs);
-    const answers = new Notifications(timing.answerTimeoutMs);
+    const control = new Notifications(timers, timing.answerTimeoutMs);
+    const answers = new Notifications(timers, timing.answerTimeoutMs);
     await connection.subscribe(AUTH_CONTROL, data => control.push(data), AUTH_SERVICE);
     await connection.subscribe(AUTH_DATA, data => answers.push(data), AUTH_SERVICE);
 
@@ -159,7 +164,7 @@ async function login(
         const withoutResponse = !properties || properties.includes('writeWithoutResponse');
         const data = typeof value === 'string' ? Buffer.from(value, 'hex') : value;
         await connection.write(uuid, data, withoutResponse, AUTH_SERVICE);
-        await new Promise(resolve => setTimeout(resolve, timing.writeGapMs));
+        await timers.delay(timing.writeGapMs);
     };
     const writePart = (index: number, value: Buffer): Promise<void> =>
         write(AUTH_DATA, Buffer.concat([Buffer.from([index, 0]), value]));
