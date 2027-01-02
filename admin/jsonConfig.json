@@ -177,7 +177,7 @@
 							"value": "skyrc",
 							"label": "SkyRC MC3000",
 							"noTranslation": true,
-							"description": "SkyRC MC3000 chargers: read the charging slots"
+							"description": "SkyRC MC3000 chargers: read, start and stop charging slots"
 						},
 						{
 							"value": "xiaomi",
