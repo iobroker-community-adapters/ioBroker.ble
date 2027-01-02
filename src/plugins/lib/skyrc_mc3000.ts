@@ -94,19 +94,22 @@ function withCharger<T>(
                 request.set([HEADER, command, parameter]);
                 request[FRAME_LENGTH - 1] = checksum(request);
                 return new Promise<Buffer>((resolve, reject) => {
-                    const timer = setTimeout(() => reject(new Error('the MC3000 did not answer')), timeoutMs);
+                    const timer = context.timers.setTimeout(
+                        () => reject(new Error('the MC3000 did not answer')),
+                        timeoutMs,
+                    );
                     onData = data => {
                         if (
                             data.length === FRAME_LENGTH &&
                             data.subarray(0, 3).equals(request.subarray(0, 3)) &&
                             data[FRAME_LENGTH - 1] === checksum(data)
                         ) {
-                            clearTimeout(timer);
+                            context.timers.clearTimeout(timer);
                             resolve(data);
                         }
                     };
                     connection.write(SLOT_DATA, request, !withResponse, SERVICE).catch((e: Error) => {
-                        clearTimeout(timer);
+                        context.timers.clearTimeout(timer);
                         reject(e);
                     });
                 });

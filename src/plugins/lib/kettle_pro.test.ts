@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 import { createHmac, hkdfSync } from 'node:crypto';
 import type { PluginCommandContext, PluginGattConnection } from '../plugin';
+import { connectedContext } from './command_context.test';
 import { parseToken, readKettlePro } from './kettle_pro';
 
 const ADDRESS = 'aa:bb:cc:11:22:33';
@@ -87,7 +88,7 @@ function fakeKettle(options: { silent?: boolean; loggedIn?: boolean } = {}): {
             return Promise.resolve();
         },
     };
-    return { context: { connect: () => Promise.resolve(connection) }, writes, state };
+    return { context: connectedContext(connection), writes, state };
 }
 
 async function errorOf(promise: Promise<unknown>): Promise<string> {
