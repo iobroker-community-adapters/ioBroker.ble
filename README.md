@@ -181,7 +181,7 @@ sendTo('ble.0', 'readSkyrcMc3000Slot', { address: 'AA:BB:CC:11:22:33', slot: 1 }
 sendTo('ble.0', 'controlSkyrcMc3000Slot', { address: 'AA:BB:CC:11:22:33', slot: 1, action: 'start' });
 ```
 
-`slot` is 1 to 4, `action` is `start` or `stop`. The voltage is in V, the current in A, the capacity in mAh, the temperature in °C; `status` is the code of the charger. `start` runs the program that is selected on the charger for this slot: **check the program and the battery type on the charger first.** The answer arrives when the charger has confirmed the command. The values are read on demand and not stored in states.
+`slot` is 1 to 4, `action` is `start` or `stop`. The voltage is in V, the current in A, the capacity in mAh, the temperature in °C according to the protocol description (not verified with a charger that is set to °F); `status` is the code of the charger: 0 idle, 1 charging, 2 discharging, 3 pause, 4 finished, from 128 on an error. `start` runs the program that is selected on the charger for this slot: **check the program and the battery type on the charger first.** The answer arrives when the charger has confirmed the command, and after `start` when the slot runs. A slot that is finished or shows an error does not start before it was cleared with `stop`; the answer contains an `error` then. The values are read on demand and not stored in states.
 
 **MagicSwitchBot** (plugin `magicswitchbot`):
 
