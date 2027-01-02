@@ -160,7 +160,18 @@ sendTo('ble.0', 'syncLywsd02Clock', { address: 'AA:BB:CC:11:22:33' }, answer => 
 });
 ```
 
-Sets the clock of a Xiaomi LYWSD02 with factory firmware to the time and time zone of the ioBroker host. Time zones with half hours are not supported by the device. The adapter does not do this on its own, call it from a script with a schedule, for example once a day.
+Sets the clock of a Xiaomi LYWSD02 with factory firmware to the time and time zone of the ioBroker host. Time zones with half hours are not supported by the device. To set it automatically, see [Clock of the LYWSD02](#clock-of-the-lywsd02).
+
+**Xiaomi Mi Smart Kettle Pro** (plugin `xiaomi`, model `yunmi.kettle.v12`):
+
+```js
+sendTo('ble.0', 'readXiaomiKettlePro', { address: 'AA:BB:CC:11:22:33', token: '00112233445566778899aabbccddeeff' }, answer => {
+    log(JSON.stringify(answer)); // { result: { temperature: 64, status: 'keeping_warm' } } or { error: '...' }
+});
+```
+
+Reads the water temperature in °C and the status: `idle`, `heating`, `keeping_warm`, `cooling` or `unknown`. The kettle must be paired with your Xiaomi account; `token` is its token from there (24 or 32 hexadecimal characters), which the [Xiaomi-cloud-tokens-extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor) shows as `TOKEN`. The protocol is known from `yunmi.kettle.v9`, so this model may work too; for `yunmi.kettle.v14` it is reported not to work. The kettle cannot be switched on or off. The values are read on demand and not stored in states.
+
 **Comet Blue thermostats** (plugin `comet-blue`):
 
 ```js
@@ -224,6 +235,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 -->
 ### __WORK IN PROGRESS__
 - (SimonFischer04) Added the plugin `skyrc`: read, start and stop the charging slots of a SkyRC MC3000 through ble-gateway (#423)
+- (SimonFischer04) Xiaomi: read water temperature and status of the Mi Smart Kettle Pro (`yunmi.kettle.v12`) through ble-gateway (#706)
 - (SimonFischer04) BTHome: `dimmer` contains the direction as text and not an object
 - (SimonFischer04) The values of every packet are written, also unchanged ones: `ts` is when a value was last received, `lc` when it changed. So every press of a button is recognized, scripts need `change: 'any'` for it. Scripts with `change: 'any'` run more often, and history adapters without "log changes only" record more
 - (SimonFischer04) BTHome and Xiaomi: copies of a packet and older packets that arrive late are ignored
