@@ -1,3 +1,4 @@
+import type { AdapterTimers } from '../../lib/timers';
 import type { PluginCommandContext, PluginGattConnection } from '../plugin';
 import { queueForDevice } from './device_commands';
 
@@ -59,7 +60,7 @@ export function syncPvvxClock(
     return queueForDevice(address, async () => {
         const connection = await context.connect(address);
         try {
-            const request = await openCommands(connection, timeoutMs);
+            const request = await openCommands(connection, context.timers, timeoutMs);
             // Other firmware can use the same advertisement format
             if ((await request(Buffer.from([CMD_CONFIG]))).length < 10) {
                 throw new Error('the device does not answer like the pvvx firmware');
@@ -82,31 +83,33 @@ export function syncPvvxClock(
  * Switches on the notifications of the command characteristic
  *
  * @param connection the connection to the device
+ * @param timers the timers of the adapter
  * @param timeoutMs how long to wait for each answer
  * @returns sends a command and resolves with its answer, one at a time
  */
 async function openCommands(
     connection: PluginGattConnection,
+    timers: AdapterTimers,
     timeoutMs: number,
 ): Promise<(command: Buffer) => Promise<Buffer>> {
     let onAnswer: ((data: Buffer) => void) | undefined;
     await connection.subscribe(COMMAND, data => onAnswer?.(data), SERVICE);
     return command =>
         new Promise<Buffer>((resolve, reject) => {
-            const timer = setTimeout(
+            const timer = timers.setTimeout(
                 () => reject(new Error(`no answer to the command 0x${command[0].toString(16)}`)),
                 timeoutMs,
             );
             // The device also sends its measurements in between
             onAnswer = data => {
                 if (data[0] === command[0]) {
-                    clearTimeout(timer);
+                    timers.clearTimeout(timer);
                     resolve(data);
                 }
             };
             // The firmware only declares "write without response"
             connection.write(COMMAND, command, true, SERVICE).catch((e: Error) => {
-                clearTimeout(timer);
+                timers.clearTimeout(timer);
                 reject(e);
             });
         });

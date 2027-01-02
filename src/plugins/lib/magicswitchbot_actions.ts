@@ -62,6 +62,7 @@ async function runAction(
     pin: string | undefined,
     timing: MagicSwitchBotTiming,
 ): Promise<void> {
+    const { timers } = context;
     const connection = await context.connect(address);
     try {
         let onReply: ((data: Buffer) => void) | undefined;
@@ -81,14 +82,17 @@ async function runAction(
             block.set([command, 1, parameters.length]);
             parameters.copy(block, 3);
             token?.copy(block, 3 + parameters.length);
-            let timer: NodeJS.Timeout | undefined;
+            let timer: ioBroker.Timeout | undefined;
             const reply = new Promise<Buffer>((resolve, reject) => {
                 onReply = data => {
                     if (data[0] === command) {
                         resolve(data);
                     }
                 };
-                timer = setTimeout(() => reject(new Error('MagicSwitchBot did not answer')), timing.answerTimeoutMs);
+                timer = timers.setTimeout(
+                    () => reject(new Error('MagicSwitchBot did not answer')),
+                    timing.answerTimeoutMs,
+                );
             });
             try {
                 const [, answer] = await Promise.all([
@@ -98,7 +102,7 @@ async function runAction(
                 return answer;
             } finally {
                 onReply = undefined;
-                clearTimeout(timer);
+                timers.clearTimeout(timer);
             }
         };
 
@@ -112,7 +116,7 @@ async function runAction(
         if (result[1] !== 0x02 || result[2] !== 1 || result[3] !== 0) {
             throw new Error('MagicSwitchBot rejected the action');
         }
-        await new Promise(resolve => setTimeout(resolve, timing.moveTimeMs));
+        await timers.delay(timing.moveTimeMs);
     } finally {
         await connection.disconnect().catch(() => undefined);
     }

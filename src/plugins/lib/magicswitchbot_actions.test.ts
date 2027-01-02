@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 import type { PluginCommandContext, PluginGattConnection } from '../plugin';
+import { testContext } from './command_context.test';
 import { cryptBlock, runMagicSwitchBotAction } from './magicswitchbot_actions';
 
 const fast = { answerTimeoutMs: 100, moveTimeMs: 0 };
@@ -61,12 +62,10 @@ function fakeDevice(options: { pin?: string; silent?: boolean; reject?: boolean 
     return {
         actions,
         log,
-        context: {
-            connect: address => {
-                log.push(`connect ${address}`);
-                return Promise.resolve(connection);
-            },
-        },
+        context: testContext(address => {
+            log.push(`connect ${address}`);
+            return Promise.resolve(connection);
+        }),
     };
 }
 

@@ -26,7 +26,7 @@ export function runSwitchBotAction(
 ): Promise<void> {
     return queueForDevice(address, async () => {
         const connection = await context.connect(address);
-        let timer: NodeJS.Timeout | undefined;
+        let timer: ioBroker.Timeout | undefined;
         try {
             let commandSent = false;
             let onStatus: (status: number) => void;
@@ -45,14 +45,17 @@ export function runSwitchBotAction(
             const status = await Promise.race([
                 answer,
                 new Promise<never>((_resolve, reject) => {
-                    timer = setTimeout(() => reject(new Error('SwitchBot did not answer')), answerTimeoutMs);
+                    timer = context.timers.setTimeout(
+                        () => reject(new Error('SwitchBot did not answer')),
+                        answerTimeoutMs,
+                    );
                 }),
             ]);
             if (status !== 1) {
                 throw new Error(`SwitchBot rejected the action (status 0x${status.toString(16).padStart(2, '0')})`);
             }
         } finally {
-            clearTimeout(timer);
+            context.timers.clearTimeout(timer);
             await connection.disconnect().catch(() => undefined);
         }
     });

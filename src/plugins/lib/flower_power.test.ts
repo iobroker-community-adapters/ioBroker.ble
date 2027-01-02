@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 import type { PluginCommandContext } from '../plugin';
+import { connectedContext } from './command_context.test';
 import { readFlowerPower } from './flower_power';
 
 function float(value: number): Buffer {
@@ -9,18 +10,15 @@ function float(value: number): Buffer {
 }
 
 function context(values: Record<string, Buffer>): PluginCommandContext {
-    return {
-        connect: () =>
-            Promise.resolve({
-                subscribe: () => Promise.resolve(),
-                write: () => Promise.resolve(),
-                read: (uuid: string) => {
-                    const value = values[uuid.slice(0, 8)];
-                    return value ? Promise.resolve(value) : Promise.reject(new Error('not found'));
-                },
-                disconnect: () => Promise.resolve(),
-            }),
-    };
+    return connectedContext({
+        subscribe: () => Promise.resolve(),
+        write: () => Promise.resolve(),
+        read: (uuid: string) => {
+            const value = values[uuid.slice(0, 8)];
+            return value ? Promise.resolve(value) : Promise.reject(new Error('not found'));
+        },
+        disconnect: () => Promise.resolve(),
+    });
 }
 
 describe('Flower Power => ', () => {

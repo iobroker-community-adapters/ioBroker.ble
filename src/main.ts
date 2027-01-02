@@ -52,7 +52,7 @@ import type { AdapterTimers } from './lib/timers';
 import { bluetoothControllerUsers, registerUsedResource } from './lib/usedResources';
 // Load all registered plugins
 import plugins from './plugins';
-import type { Plugin, PluginCommand } from './plugins/plugin';
+import type { Plugin, PluginCommand, PluginCommandContext } from './plugins/plugin';
 
 /**
  * Where the advertisements come from. "none": no source of its own, only what other adapters and apps
@@ -350,9 +350,7 @@ async function runPluginCommand(obj: ioBroker.Message, command: PluginCommand): 
         if (!client) {
             throw new Error('Device commands need the Bluetooth source "Shared with other adapters (ble-gateway)"');
         }
-        const result = await command(obj.message as Record<string, unknown>, {
-            connect: address => client.gattConnect(address),
-        });
+        const result = await command(obj.message as Record<string, unknown>, commandContext(client));
         answer = { result: result ?? null };
     } catch (e) {
         adapter.log.warn(`${obj.command} failed: ${(e as Error).message}`);
@@ -369,6 +367,15 @@ const timers: AdapterTimers = {
     clearTimeout: timer => adapter.clearTimeout(timer),
     delay: ms => adapter.delay(ms),
 };
+
+/**
+ * What the device logic of the plugins gets to control a device
+ *
+ * @param client the connection to ble-gateway
+ */
+function commandContext(client: BleGatewayClient): PluginCommandContext {
+    return { connect: address => client.gattConnect(address), timers };
+}
 
 /** The plugin names of the settings, in lower case */
 function configuredPlugins(): string[] {
@@ -1205,7 +1212,7 @@ async function setClock(deviceId: string): Promise<void> {
     }
     const sensor: unknown = (await adapter.getObjectAsync(deviceId))?.native?.sensor;
     const syncClock = sensor === 'pvvx' ? syncPvvxClock : syncLywsd02Clock;
-    const time = await syncClock({ connect: address => client.gattConnect(address) }, parseAddress(deviceId));
+    const time = await syncClock(commandContext(client), parseAddress(deviceId));
     // the adapter may have stopped, or the device may be deleted, meanwhile
     if (unloading || !(await adapter.getObjectAsync(deviceId))) {
         return;
@@ -1228,7 +1235,7 @@ async function readPlantValues(deviceId: string): Promise<void> {
     if (!client || unloading) {
         return;
     }
-    const values = await readFlowerPower({ connect: address => client.gattConnect(address) }, parseAddress(deviceId));
+    const values = await readFlowerPower(commandContext(client), parseAddress(deviceId));
     // the adapter may have stopped, or the device may be deleted, meanwhile
     if (unloading || !(await adapter.getObjectAsync(deviceId))) {
         return;
@@ -1257,7 +1264,7 @@ async function readBattery(deviceId: string): Promise<void> {
     if (!client || unloading) {
         return;
     }
-    const level = await readMiFloraBattery({ connect: address => client.gattConnect(address) }, parseAddress(deviceId));
+    const level = await readMiFloraBattery(commandContext(client), parseAddress(deviceId));
     // the adapter may have stopped, or the device may be deleted, meanwhile
     if (unloading || !(await adapter.getObjectAsync(deviceId))) {
         return;

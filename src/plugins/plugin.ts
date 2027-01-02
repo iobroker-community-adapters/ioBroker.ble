@@ -1,4 +1,5 @@
 ﻿import type { PeripheralInfo } from '../lib/scanProcessInterface';
+import type { AdapterTimers } from '../lib/timers';
 
 export type DeviceObjectDefinition = Partial<Pick<ioBroker.DeviceObject, 'common' | 'native'>>;
 export type ChannelObjectDefinition = Partial<Pick<ioBroker.ChannelObject, 'common' | 'native'>> & { id: string };
@@ -41,6 +42,8 @@ export interface PluginGattConnection {
 export interface PluginCommandContext {
     /** Connects to the device through the ble-gateway adapter */
     connect(address: string): Promise<PluginGattConnection>;
+    /** The timers of the adapter, to be used instead of the global ones: js-controller clears them when it stops */
+    timers: AdapterTimers;
 }
 
 /**
