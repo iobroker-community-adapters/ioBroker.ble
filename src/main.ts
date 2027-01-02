@@ -120,8 +120,8 @@ let gatewayClient: BleGatewayClient | undefined;
 let nearby: Map<string, NearbyDevice> | undefined;
 /** The gateways of other adapters and apps that deliver advertisements via sendTo */
 const pushedGateways = new PushedGateways();
-/** The senders that were told that this way is deprecated */
-const warnedSenders = new Set<string>();
+/** The gateways for which the log says that this way is deprecated */
+const warnedGateways = new Set<string>();
 
 // Adapter-Objekt erstellen
 const adapter = utils.adapter({
@@ -639,10 +639,10 @@ function receivePushedAdvertisements(obj: ioBroker.Message): void {
         reply(parsed);
         return;
     }
-    if (!warnedSenders.has(sender)) {
-        warnedSenders.add(sender);
+    if (!warnedGateways.has(parsed.gatewayId)) {
+        warnedGateways.add(parsed.gatewayId);
         adapter.log.warn(
-            `${sender} delivers Bluetooth advertisements directly to this adapter (${GATEWAY_ADVERTISEMENTS}). This is deprecated and will be removed in a later major version, they will have to go through ble-gateway.`,
+            `${parsed.gatewayId} delivers Bluetooth advertisements directly to this adapter (${GATEWAY_ADVERTISEMENTS}). This is deprecated and will be removed in a later major version: deliver them to ble-gateway (0.5.0 or newer) instead.`,
         );
     }
     if (pushedGateways.seen(parsed.gatewayId)) {

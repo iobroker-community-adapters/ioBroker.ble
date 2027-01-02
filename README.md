@@ -48,7 +48,7 @@ node blerp.js --listenPort 8734 --hciDevice 0
 Then select **Scan server on another computer** in the settings and enter its address as `host:port`, e.g. `192.168.1.20:8734`. The adapter sends the monitored services and the company identifiers of the plugins that read manufacturer data (e.g. `ruuvi-tag`) to the server and connects again when the connection is lost. Servers of older versions scan for the services of their command line (`-s fe95 ...`) only and do not receive devices that send manufacturer data only; update `blerp.js` for those.
 
 ### Advertisements from apps and other adapters
-> **Deprecated:** delivering advertisements directly to this adapter will be removed in a later major version. The [ble-gateway](https://github.com/ioBroker/ioBroker.ble-gateway) adapter takes over: apps register there as a remote radio (since ble-gateway 0.3.0), and all subscribed adapters receive their advertisements. A way for other adapters to deliver to ble-gateway is planned. Please do not build anything new on this message.
+> **Deprecated:** delivering advertisements directly to this adapter will be removed in a later major version. The [ble-gateway](https://github.com/ioBroker/ioBroker.ble-gateway) adapter takes over: apps register there as a remote radio (since ble-gateway 0.3.0), and all subscribed adapters receive their advertisements. Other adapters deliver the same message `gateway:advertisements` to `ble-gateway.N` instead (since ble-gateway 0.5.0; the [answer](https://github.com/ioBroker/ioBroker.ble-gateway#readme) has another format). Please do not build anything new on this message.
 
 Apps and other adapters can deliver the advertisements they received to the adapter - whatever Bluetooth source is selected, so a phone or a wall tablet can add the devices next to it to those the host receives. The [ioBroker.visu](https://play.google.com/store/apps/details?id=com.iobroker.visu) app for Android does it with **Forward Bluetooth to ioBroker.ble** (settings, tab Others), through the local web adapter and only while it is connected to the installation locally, never through the cloud.
 
@@ -205,7 +205,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
-- (SimonFischer04) Deprecated: advertisements that apps and other adapters deliver directly to this adapter (`gateway:advertisements`). They will have to go through ble-gateway; the log names the senders
+- (SimonFischer04) Deprecated: advertisements that apps and other adapters deliver directly to this adapter (`gateway:advertisements`). They belong into ble-gateway (0.5.0 or newer); the log names the senders
 - (SimonFischer04) The clock of thermometers with pvvx firmware can be set automatically once a day, switched on per device. This clock and the one of the LYWSD02 are also set when daylight saving time begins or ends
 - (SimonFischer04) The clock of the LYWSD02 can be set automatically once a day, switched on per device
 - (SimonFischer04) Removed the setting **Further plugins**: all plugins are in the list, `mi-flora` became `xiaomi`
