@@ -14,7 +14,7 @@
 						{ "value": "local", "label": "Bluetooth adapter of this host" },
 						{ "value": "gateway", "label": "Shared with other adapters (ble-gateway)" },
 						{ "value": "remote", "label": "Scan server on another computer" },
-						{ "value": "none", "label": "None, only advertisements from apps and other adapters" }
+						{ "value": "none", "label": "None, only advertisements from apps and other adapters (deprecated)" }
 					],
 					"defaultFunc": "data.gateway ? 'gateway' : (data.server ? 'remote' : 'local')",
 					"xs": 12,
@@ -71,7 +71,7 @@
 				},
 				"_pushedHint": {
 					"type": "staticText",
-					"text": "This instance does not scan itself. It receives the advertisements that apps and other adapters deliver to it, e.g. the ioBroker.visu app for Android with \"Forward Bluetooth to ioBroker.ble\" switched on. Every other source accepts them as well.",
+					"text": "Deprecated, will be removed in a later major version: use the source ble-gateway instead (0.5.0 or newer). This instance does not scan itself. It receives the advertisements that apps and other adapters deliver to it, e.g. the ioBroker.visu app for Android with \"Forward Bluetooth to ioBroker.ble\" switched on. Every other source accepts them as well.",
 					"hidden": "data.mode !== 'none'",
 					"newLine": true,
 					"xs": 12
