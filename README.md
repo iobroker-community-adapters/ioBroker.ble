@@ -93,7 +93,6 @@ If you have any device transmitting specially encoded information via advertisem
 * `"parrot"`: Parrot Flower Power plant sensors, see [Parrot Flower Power](#parrot-flower-power). Enable **Allow creation of devices without advertised data** if the sensor sends no data.
 * `"comet-blue"`: Eurotronic Comet Blue thermostats: read temperatures and change setpoints, see [Controlling devices](#controlling-devices).
 * `"skyrc"`: SkyRC MC3000 chargers: read the charging slots, start and stop their programs, see [Controlling devices](#controlling-devices).
-* `"bthome"`: Sensors using the [BTHome](https://bthome.io) protocol. For now this is limited to the `v2` revision of the protocol and does not support encrypted packets.
 * `"bthome"`: Sensors using the [BTHome](https://bthome.io) protocol. Only the `v2` revision of the protocol is supported, unencrypted and encrypted, see [Encrypted BTHome devices](#encrypted-bthome-devices).
 * `"qingping"`: Qingping temperature and humidity sensors that broadcast their values as service data with the UUID `fdcd` (temperature, humidity, battery).
 
