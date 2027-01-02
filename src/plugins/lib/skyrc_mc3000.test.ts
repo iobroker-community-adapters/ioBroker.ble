@@ -1,11 +1,18 @@
 import { expect } from 'chai';
 import type { PluginCommandContext, PluginGattConnection } from '../plugin';
-import { parseSlot, readMc3000Slot } from './skyrc_mc3000';
+import { controlMc3000Slot, parseSlot, readMc3000Slot } from './skyrc_mc3000';
 
 const ADDRESS = 'aa:bb:cc:11:22:33';
 /** Slot 1 and 2 */
 const status = '0f55000000000414561051000004f91b001d70d8';
 const status2 = '0f55010000000414561051000004f91b001d70d9';
+/** Slot 2 with another status code */
+function slot2(code: number): string {
+    const frame = Buffer.from(status2, 'hex');
+    frame[6] = code;
+    frame[19] = frame.subarray(0, 19).reduce((sum, byte) => sum + byte, 0);
+    return frame.toString('hex');
+}
 const query2 = '0f55010000000000000000000000000000000065';
 
 /**
@@ -13,10 +20,12 @@ const query2 = '0f55010000000000000000000000000000000065';
  *
  * @param answers the notifications after each request, by the request
  * @param properties the properties of the characteristic
+ * @param slotCodes the status codes of slot 2, one per query, the last one stays
  */
 function fakeCharger(
     answers: Record<string, string[]>,
     properties = ['writeWithoutResponse', 'notify'],
+    slotCodes: number[] = [],
 ): { context: PluginCommandContext; log: string[] } {
     const log: string[] = [];
     let notify: (data: Buffer) => void = () => {};
@@ -30,7 +39,9 @@ function fakeCharger(
         write: (_characteristic, data, withoutResponse) => {
             const request = data.toString('hex');
             log.push(`${withoutResponse ? 'command' : 'request'} ${request}`);
-            answers[request]?.forEach(answer => notify(Buffer.from(answer, 'hex')));
+            const code = request === query2 ? (slotCodes.length > 1 ? slotCodes.shift() : slotCodes[0]) : undefined;
+            const list = code === undefined ? answers[request] : [slot2(code)];
+            list?.forEach(answer => notify(Buffer.from(answer, 'hex')));
             return Promise.resolve();
         },
         read: () => Promise.reject(new Error('not used')),
@@ -41,6 +52,13 @@ function fakeCharger(
     };
     return { context: { connect: () => Promise.resolve(connection) }, log };
 }
+
+const start = '0f05020000000000000000000000000000000016';
+const stop = '0ffe02000000000000000000000000000000000f';
+const confirmations = {
+    [start]: [`0f0502f0ffff${'00'.repeat(13)}04`],
+    [stop]: [`0ffe02f0ffff${'00'.repeat(13)}fd`],
+};
 
 async function errorOf(promise: Promise<unknown>): Promise<string> {
     try {
@@ -67,15 +85,52 @@ describe('SkyRC MC3000 => ', () => {
         expect(charger.log).to.deep.equal(['subscribe ffe0/ffe1', `command ${query}`, 'disconnect']);
     });
 
-    it('writes with response if the charger offers only that', async () => {
-        const charger = fakeCharger({ [query2]: [status2] }, ['write', 'notify']);
-        expect((await readMc3000Slot(charger.context, ADDRESS, 2)).slot).to.equal(2);
-        expect(charger.log).to.include(`request ${query2}`);
+    it('starts and stops the program of a slot after the charger has answered the query', async () => {
+        const charger = fakeCharger(
+            confirmations,
+            ['write', 'notify'],
+            // idle before and shortly after the start, then charging
+            [0, 0, 1],
+        );
+        await controlMc3000Slot(charger.context, ADDRESS, 2, 'start', 20, 0);
+        await controlMc3000Slot(charger.context, ADDRESS, 2, 'stop');
+        expect(charger.log.filter(entry => entry.startsWith('request'))).to.deep.equal([
+            `request ${query2}`,
+            `request ${start}`,
+            `request ${query2}`,
+            `request ${query2}`,
+            `request ${query2}`,
+            `request ${stop}`,
+        ]);
     });
 
-    it('disconnects from a device that does not answer like the charger', async () => {
+    it('does not start a slot that is finished or shows an error, but stops it', async () => {
+        for (const [code, message] of [
+            [4, /finished, send stop first/],
+            [135, /error 135, send stop first/],
+        ] as const) {
+            const charger = fakeCharger(confirmations, undefined, [code]);
+            expect(await errorOf(controlMc3000Slot(charger.context, ADDRESS, 2, 'start', 20, 0))).to.match(message);
+            expect(charger.log).not.to.include(`command ${start}`);
+            await controlMc3000Slot(charger.context, ADDRESS, 2, 'stop');
+            expect(charger.log).to.include(`command ${stop}`);
+        }
+    });
+
+    it('reports a start that was confirmed but not carried out', async () => {
+        for (const [codes, message] of [
+            [[0], /does not run/],
+            [[0, 139], /error 139 after the start/],
+        ] as const) {
+            const charger = fakeCharger(confirmations, undefined, [...codes]);
+            expect(await errorOf(controlMc3000Slot(charger.context, ADDRESS, 2, 'start', 20, 0))).to.match(message);
+            expect(charger.log.at(-1)).to.equal('disconnect');
+        }
+    });
+
+    it('sends no control command to a device that does not answer like the charger', async () => {
         const other = fakeCharger({});
-        expect(await errorOf(readMc3000Slot(other.context, ADDRESS, 2, 20))).to.match(/did not answer/);
+        expect(await errorOf(controlMc3000Slot(other.context, ADDRESS, 2, 'start', 20))).to.match(/did not answer/);
         expect(other.log).to.deep.equal(['subscribe ffe0/ffe1', `command ${query2}`, 'disconnect']);
     });
 

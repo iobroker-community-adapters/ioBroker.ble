@@ -92,7 +92,7 @@ If you have any device transmitting specially encoded information via advertisem
 * `"cycling-power"`: Sensors with the Cycling Power service (`1818`), see [Cycling power](#cycling-power). Enable **Allow creation of devices without advertised data** if the sensor sends no data.
 * `"parrot"`: Parrot Flower Power plant sensors, see [Parrot Flower Power](#parrot-flower-power). Enable **Allow creation of devices without advertised data** if the sensor sends no data.
 * `"comet-blue"`: Eurotronic Comet Blue thermostats: read temperatures and change setpoints, see [Controlling devices](#controlling-devices).
-* `"skyrc"`: SkyRC MC3000 chargers: read the charging slots, see [Controlling devices](#controlling-devices).
+* `"skyrc"`: SkyRC MC3000 chargers: read the charging slots, start and stop their programs, see [Controlling devices](#controlling-devices).
 * `"bthome"`: Sensors using the [BTHome](https://bthome.io) protocol. Only the `v2` revision of the protocol is supported, unencrypted and encrypted, see [Encrypted BTHome devices](#encrypted-bthome-devices).
 * `"qingping"`: Qingping temperature and humidity sensors that broadcast their values as service data with the UUID `fdcd` (temperature, humidity, battery).
 
@@ -189,9 +189,10 @@ sendTo('ble.0', 'setCometBlueSetpoints', { address: 'AA:BB:CC:11:22:33', pin: '0
 sendTo('ble.0', 'readSkyrcMc3000Slot', { address: 'AA:BB:CC:11:22:33', slot: 1 }, answer => {
     log(JSON.stringify(answer)); // { result: { slot: 1, status: 4, elapsedSeconds: 5206, voltage: 4.177, current: 0, capacity: 1273, temperature: 27 } }
 });
+sendTo('ble.0', 'controlSkyrcMc3000Slot', { address: 'AA:BB:CC:11:22:33', slot: 1, action: 'start' });
 ```
 
-`slot` is 1 to 4. The voltage is in V, the current in A, the capacity in mAh, the temperature in °C according to the protocol description (not verified with a charger that is set to °F); `status` is the code of the charger: 0 idle, 1 charging, 2 discharging, 3 pause, 4 finished, from 128 on an error. The values are read on demand and not stored in states.
+`slot` is 1 to 4, `action` is `start` or `stop`. The voltage is in V, the current in A, the capacity in mAh, the temperature in °C according to the protocol description (not verified with a charger that is set to °F); `status` is the code of the charger: 0 idle, 1 charging, 2 discharging, 3 pause, 4 finished, from 128 on an error. `start` runs the program that is selected on the charger for this slot: **check the program and the battery type on the charger first.** The answer arrives when the charger has confirmed the command, and after `start` when the slot runs. A slot that is finished or shows an error does not start before it was cleared with `stop`; the answer contains an `error` then. The values are read on demand and not stored in states.
 
 **MagicSwitchBot** (plugin `magicswitchbot`):
 
@@ -233,6 +234,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
+- (SimonFischer04) `skyrc`: start and stop the charging slots of a SkyRC MC3000 (#423)
 - (SimonFischer04) Added the plugin `skyrc`: read the charging slots of a SkyRC MC3000 through ble-gateway (#423)
 - (SimonFischer04) Xiaomi: read water temperature and status of the Mi Smart Kettle Pro (`yunmi.kettle.v12`) through ble-gateway (#706)
 - (SimonFischer04) BTHome: `dimmer` contains the direction as text and not an object
