@@ -105,6 +105,23 @@ describe('xiaomi plugin => ', () => {
             }
         });
 
+        it('skips the copies of a frame and older frames of the same device', () => {
+            const event = (counter: string, address = 'a4:c1:38:5b:59:c8'): unknown =>
+                xiaomiPlugin.createContext({
+                    address,
+                    advertisement: {
+                        serviceData: [
+                            { uuid: 'fe95', data: Buffer.from(`70205b04${counter}281061c8593f090610023002`, 'hex') },
+                        ],
+                    },
+                } as any);
+            expect(event('10')).to.exist;
+            expect(event('10')).to.be.undefined;
+            expect(event('0f')).to.be.undefined;
+            expect(event('11')).to.exist;
+            expect(event('11', 'a4:c1:38:00:00:09')).to.exist;
+        });
+
         it('no: no service data', () => {
             const peripheral = {
                 advertisement: {},

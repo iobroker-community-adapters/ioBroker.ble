@@ -18,6 +18,6 @@ describe('LYWSD02 clock detection => ', () => {
     it('marks the device as a clock by its product ID', () => {
         // temperature events of product 0x045b and of another one
         expect(native('70205b04d4281061c8593f090410021001')).to.deep.equal({ sensor: 'lywsd02' });
-        expect(native('7020aa01d4281061c8593f090410021001')).to.be.undefined;
+        expect(native('7020aa01d5281061c8593f090410021001')).to.be.undefined;
     });
 });
