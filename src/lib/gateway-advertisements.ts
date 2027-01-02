@@ -19,6 +19,9 @@ import type { PeripheralInfo } from './scanProcessInterface';
  * It is the message "gateway:advertisements" of the gateway interface "ble-gateway/1" of ioBroker.ble2,
  * so one sender serves both adapters. The ioBroker.visu app for Android sends it through the socket of
  * the web adapter, and only while it is connected locally.
+ *
+ * Deprecated, do not extend: this belongs into ble-gateway, from where all adapters get the advertisements
+ * (ioBroker/ioBroker.ble-gateway#72). To be removed in a later major version.
  */
 export const GATEWAY_ADVERTISEMENTS = 'gateway:advertisements';
 
