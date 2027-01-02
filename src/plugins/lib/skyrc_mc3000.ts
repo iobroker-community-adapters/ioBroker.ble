@@ -9,17 +9,9 @@ const SERVICE = 'ffe0';
 const SLOT_DATA = 'ffe1';
 const HEADER = 0x0f;
 const QUERY = 0x55;
-const START = 0x05;
-const STOP = 0xfe;
 const FRAME_LENGTH = 20;
 /** How long the charger may take to answer a request */
 const ANSWER_TIMEOUT_MS = 4000;
-/** How often and at which interval the status is read after a start, until the slot runs */
-const START_CHECKS = 5;
-const START_CHECK_MS = 1000;
-const STATUS_DONE = 4;
-/** Status codes from here on are errors, e.g. the capacity or time limit */
-const STATUS_ERROR = 128;
 
 export interface Mc3000Slot {
     slot: number;
@@ -79,55 +71,6 @@ export function readMc3000Slot(
             capacity: data.readUInt16BE(13),
             temperature: data[15],
         };
-    });
-}
-
-/**
- * Starts or stops the program that is selected on the charger for a slot. Resolves when the charger has confirmed it,
- * and after a start when the slot runs.
- *
- * @param context connects to the charger
- * @param address the Bluetooth address of the charger
- * @param slot the slot, 1 to 4
- * @param action start or stop
- * @param timeoutMs how long to wait for an answer, only changed by tests
- * @param startCheckMs how long to wait before the status is read after a start, only changed by tests
- */
-export function controlMc3000Slot(
-    context: PluginCommandContext,
-    address: string,
-    slot: number,
-    action: 'start' | 'stop',
-    timeoutMs = ANSWER_TIMEOUT_MS,
-    startCheckMs = START_CHECK_MS,
-): Promise<void> {
-    return withCharger(context, address, timeoutMs, async exchange => {
-        // Many other devices use the same service: only a charger answers the query
-        let status = (await exchange(QUERY, slot - 1))[6];
-        if (action === 'stop') {
-            await exchange(STOP, 1 << (slot - 1));
-            return;
-        }
-        // The charger ignores a start until such a slot was cleared with a stop
-        if (status === STATUS_DONE) {
-            throw new Error(`slot ${slot} is finished, send stop first`);
-        }
-        if (status >= STATUS_ERROR) {
-            throw new Error(`slot ${slot} shows the error ${status}, send stop first`);
-        }
-        await exchange(START, 1 << (slot - 1));
-        // The charger may confirm a start that it does not carry out
-        for (let i = 0; i < START_CHECKS; i++) {
-            await new Promise(resolve => setTimeout(resolve, startCheckMs));
-            status = (await exchange(QUERY, slot - 1))[6];
-            if (status >= STATUS_ERROR) {
-                throw new Error(`slot ${slot} shows the error ${status} after the start`);
-            }
-            if (status !== 0) {
-                return;
-            }
-        }
-        throw new Error(`the charger confirmed the start, but slot ${slot} does not run`);
     });
 }
 
