@@ -15,6 +15,7 @@ import { syncPvvxClock } from './plugins/lib/pvvx_clock';
 import { getBindkey, remainingTable, setDeviceBindkey } from './plugins/lib/bindkeys';
 import { RepeatedPackets } from './lib/repeated-packets';
 import { RssiExpiry } from './lib/rssi-expiry';
+import { RssiUpdates } from './lib/rssi-updates';
 import {
     GATEWAY_ADVERTISEMENTS,
     PushedGateways,
@@ -101,8 +102,10 @@ let cyclingPower: CyclingPower | undefined;
 /** Resets the RSSI of devices that are no longer received, if the setting is on */
 let rssiExpiry: RssiExpiry | undefined;
 
-/** How frequent the RSSI of devices should be updated */
-let rssiUpdateInterval = 0;
+/** Limits how often the RSSI of devices is updated */
+let rssiUpdates: RssiUpdates;
+/** Whether the log shows debug messages. Those of every advertisement are not even created otherwise */
+let debugLog = false;
 
 let mode: SourceMode = 'local';
 /** Number N of the controller hciN the local scan process uses */
@@ -169,9 +172,13 @@ const adapter = utils.adapter({
         }
 
         // Limit RSSI updates
-        if (adapter.config.rssiThrottle != null) {
-            rssiUpdateInterval = Math.max(0, Math.min(10000, adapter.config.rssiThrottle));
-        }
+        rssiUpdates = new RssiUpdates(
+            id => adapter.getForeignStateAsync(id),
+            Math.max(0, Math.min(10000, adapter.config.rssiThrottle ?? 0)),
+        );
+        // adapter.log.level is the level at the start only
+        setLogLevel(adapter.log.level);
+        adapter.subscribeForeignStates(logLevelId());
         // monitor our own states and objects
         adapter.subscribeStates('*');
         adapter.subscribeObjects('*');
@@ -263,6 +270,7 @@ const adapter = utils.adapter({
             // it has been deleted, so delete it from the cache
             _.objectCache.invalidateObject(id);
             rssiExpiry?.remove(id);
+            rssiUpdates?.remove(id);
         }
         onDeviceObjectChange(id, obj);
     },
@@ -271,6 +279,11 @@ const adapter = utils.adapter({
     stateChange: (id, state) => {
         // The gateway's alive state: re-subscribes when the gateway restarts
         gatewayClient?.handleStateChange(id, state);
+        if (id.endsWith('.rssi')) {
+            rssiUpdates?.observe(id, state);
+        } else if (id === logLevelId()) {
+            setLogLevel(state?.val);
+        }
         if (/options\.allowNewDevices$/.test(id) && state != undefined && !state.ack) {
             if (typeof state.val === 'boolean' && state.val !== allowNewDevices) {
                 allowNewDevices = state.val;
@@ -1313,6 +1326,33 @@ function onPacket(peripheral: PeripheralInfo): void {
     void onDiscover(peripheral);
 }
 
+/** The state with which the log level of this instance can be changed while it runs */
+function logLevelId(): string {
+    return `system.adapter.${adapter.namespace}.logLevel`;
+}
+
+function setLogLevel(level: unknown): void {
+    debugLog = level === 'debug' || level === 'silly';
+}
+
+function logAdvertisement({ address, advertisement }: PeripheralInfo): void {
+    const { log } = adapter;
+    log.debug(`discovered peripheral ${address}`);
+    log.debug(`  has advertisement: ${advertisement != null}`);
+    if (advertisement == null) {
+        return;
+    }
+    const { serviceData, manufacturerData } = advertisement;
+    log.debug(`  has serviceData: ${serviceData != null}`);
+    if (serviceData != null) {
+        log.debug(`  serviceData = ${JSON.stringify(serviceData)}`);
+    }
+    log.debug(`  has manufacturerData: ${manufacturerData != null}`);
+    if (manufacturerData != null) {
+        log.debug(`  manufacturerData = ${manufacturerData.toString('hex')}`);
+    }
+}
+
 /**
  * Creates the objects of a peripheral and sets its states
  *
@@ -1329,60 +1369,27 @@ async function onDiscover(
         return;
     }
 
-    let serviceDataIsNotEmpty = false;
-    let manufacturerDataIsNotEmpty = false;
-
-    _.adapter.log.debug(`discovered peripheral ${peripheral.address}`);
-    _.adapter.log.debug(`  has advertisement: ${peripheral.advertisement != null}`);
-    if (peripheral.advertisement != null) {
-        _.adapter.log.debug(`  has serviceData: ${peripheral.advertisement.serviceData != null}`);
-        if (peripheral.advertisement.serviceData != null) {
-            _.adapter.log.debug(`  serviceData = ${JSON.stringify(peripheral.advertisement.serviceData)}`);
-            serviceDataIsNotEmpty = peripheral.advertisement.serviceData.length > 0;
-        }
-        _.adapter.log.debug(`  has manufacturerData: ${peripheral.advertisement.manufacturerData != null}`);
-        if (peripheral.advertisement.manufacturerData != null) {
-            _.adapter.log.debug(`  manufacturerData = ${peripheral.advertisement.manufacturerData.toString('hex')}`);
-            manufacturerDataIsNotEmpty = peripheral.advertisement.manufacturerData.length > 0;
-        }
-    } else {
+    const { advertisement } = peripheral;
+    if (debugLog) {
+        logAdvertisement(peripheral);
+    }
+    if (advertisement == null) {
         // don't create devices for peripherals without advertised data
         return;
     }
     // create devices if we selected to allow empty devices
     // or the peripheral transmits serviceData or manufacturerData
-    if (!adapter.config.allowEmptyDevices && !serviceDataIsNotEmpty && !manufacturerDataIsNotEmpty) {
+    if (
+        !adapter.config.allowEmptyDevices &&
+        !advertisement.serviceData?.length &&
+        !advertisement.manufacturerData?.length
+    ) {
         return;
     }
 
     const deviceId = peripheral.address;
 
-    // A device that came through the filter only by its company identifier (e.g. any device with the one of
-    // Nordic) is recorded only by a plugin that understands it. Devices added in the device manager are kept.
-    const onlyByManufacturer = !options.force && matchesOnlyByManufacturer(peripheral, services);
-
-    // find out which plugin is handling this
-    let plugin: Plugin | undefined;
-    for (const p of options.plugins ?? enabledPlugins) {
-        if (onlyByManufacturer && p.name === '_default') {
-            continue;
-        }
-        if (p.isHandling(peripheral)) {
-            _.adapter.log.debug(`plugin ${p.name} is handling ${deviceId}`);
-            plugin = p;
-            break;
-        }
-    }
-    if (!plugin) {
-        if (onlyByManufacturer) {
-            _.adapter.log.debug(`no plugin understands the manufacturer data of ${deviceId}, ignoring it`);
-        } else {
-            _.adapter.log.warn(`no handling plugin found for peripheral ${peripheral.id}`);
-        }
-        return;
-    }
-
-    // Test if we may record this device
+    // Test if we may record this device, before any plugin looks at the data
     if (!allowNewDevices && !options.force) {
         // We may not. First test if we already ignored this device
         if (ignoredNewDeviceIDs.has(deviceId)) {
@@ -1397,33 +1404,52 @@ async function onDiscover(
         // This is a known device
     }
 
-    // Always ensure the rssi state exists and gets a value
-    await extendState(`${deviceId}.rssi`, {
-        id: 'rssi',
-        common: {
-            role: 'value.rssi',
-            name: 'signal strength (RSSI)',
-            desc: 'Signal strength of the device',
-            type: 'number',
-            unit: 'dBm',
-            read: true,
-            write: false,
-        },
-        native: {},
-    });
-    rssiExpiry?.seen(`${adapter.namespace}.${deviceId}.rssi`);
-    // update RSSI information
-    const rssiState = await adapter.getStateAsync(`${deviceId}.rssi`);
-    if (
-        rssiState == null ||
-        // the device is back after its RSSI was reset
-        (rssiExpiry != null && rssiState.val === 0) ||
-        // Allow updating the unchanged state because some people use it for presence detection
-        rssiState.ts + rssiUpdateInterval < Date.now() // But don't update too frequently
-    ) {
-        _.adapter.log.debug(`updating rssi state for ${deviceId}`);
-        await adapter.setStateAsync(`${deviceId}.rssi`, peripheral.rssi, true);
+    // A device that came through the filter only by its company identifier (e.g. any device with the one of
+    // Nordic) is recorded only by a plugin that understands it. Devices added in the device manager are kept.
+    const onlyByManufacturer = !options.force && matchesOnlyByManufacturer(peripheral, services);
+
+    // find out which plugin is handling this
+    let plugin: Plugin | undefined;
+    for (const p of options.plugins ?? enabledPlugins) {
+        if (onlyByManufacturer && p.name === '_default') {
+            continue;
+        }
+        if (p.isHandling(peripheral)) {
+            if (debugLog) {
+                adapter.log.debug(`plugin ${p.name} is handling ${deviceId}`);
+            }
+            plugin = p;
+            break;
+        }
     }
+    if (!plugin) {
+        if (onlyByManufacturer) {
+            _.adapter.log.debug(`no plugin understands the manufacturer data of ${deviceId}, ignoring it`);
+        } else {
+            _.adapter.log.warn(`no handling plugin found for peripheral ${peripheral.id}`);
+        }
+        return;
+    }
+
+    // Every device has an RSSI state. It is checked whenever the RSSI is written
+    const rssiId = `${adapter.namespace}.${deviceId}.rssi`;
+    rssiExpiry?.seen(rssiId);
+    await rssiUpdates.update(rssiId, async () => {
+        await extendState(`${deviceId}.rssi`, {
+            id: 'rssi',
+            common: {
+                role: 'value.rssi',
+                name: 'signal strength (RSSI)',
+                desc: 'Signal strength of the device',
+                type: 'number',
+                unit: 'dBm',
+                read: true,
+                write: false,
+            },
+            native: {},
+        });
+        await adapter.setStateAsync(`${deviceId}.rssi`, peripheral.rssi, true);
+    });
 
     // The same packet again, from the device or from another receiver
     if (!options.force && repeatedPackets.isRepeated(peripheral)) {
@@ -1451,7 +1477,9 @@ async function onDiscover(
 
     // Now fill the states with values
     if (values != null) {
-        _.adapter.log.debug(`${deviceId} > got values: ${JSON.stringify(values)}`);
+        if (debugLog) {
+            adapter.log.debug(`${deviceId} > got values: ${JSON.stringify(values)}`);
+        }
         // eslint-disable-next-line prefer-const
         for (let [stateId, value] of Object.entries(values)) {
             // Fix special chars
@@ -1459,7 +1487,9 @@ async function onDiscover(
             // set the value if there's an object for the state
             const iobStateId = `${adapter.namespace}.${deviceId}.${stateId}`;
             if ((await _.objectCache.getObject(iobStateId)) != null) {
-                _.adapter.log.debug(`setting state ${iobStateId}`);
+                if (debugLog) {
+                    adapter.log.debug(`setting state ${iobStateId}`);
+                }
                 // Unchanged values too: ts is when the value was received, lc when it changed
                 await adapter.setStateAsync(iobStateId, value ?? null, true);
             } else {
