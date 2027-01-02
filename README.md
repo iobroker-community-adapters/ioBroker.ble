@@ -201,8 +201,6 @@ This adapter would not have been possible without the great work of @AlCalzone (
 
 ## Changelog
 
-### **WORK IN PROGRESS**
-- (copilot) Adapter requires node.js >= 22.22.2 now
 <!--
 	Placeholder for next release:
 	### __WORK IN PROGRESS__
@@ -225,6 +223,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 - (SimonFischer04) Added the plugin `comet-blue`: read and set the temperatures of Comet Blue thermostats through ble-gateway (#21)
 - (SimonFischer04) `mopeka`: tilt of the sensor (`accelerationX`, `accelerationY`) (#890)
 - (SimonFischer04) `switchbot` controls the SwitchBot Bot through ble-gateway (`switchBot`: press, on, off, stop) (#366)
+- (copilot) Adapter requires node.js >= 22.22.2 now
 
 ### 1.3.0 (2026-12-18)
 - (SimonFischer04) Plugins can offer commands that control devices through ble-gateway; `magicswitchbot` switches the MagicSwitchBot (`runMagicSwitchBotAction`: on, off, push) (#533)
