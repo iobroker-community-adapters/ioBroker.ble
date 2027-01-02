@@ -26,6 +26,8 @@ export interface PeripheralObjectStructure {
 
 /** An open GATT connection to a device, held by the ble-gateway adapter */
 export interface PluginGattConnection {
+    /** The characteristics of the device: UUIDs in the short form if they have one, properties e.g. "write" */
+    readonly characteristics?: readonly { serviceUuid: string; uuid: string; properties: string[] }[];
     /** Calls onData for every notification of the characteristic */
     subscribe(characteristic: string, onData: (data: Buffer) => void, service?: string): Promise<void>;
     /** Writes to the characteristic, with response unless withoutResponse is true */
