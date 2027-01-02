@@ -193,6 +193,11 @@ sendTo('ble.0', 'runMagicSwitchBotAction', { address: 'AA:BB:CC:11:22:33', actio
 
 The actions are `on`, `off` and `push`. `pin` is the six-digit PIN of the device, leave it out if no PIN is set. The answer arrives when the device has accepted the action. Commands for the same device run one after the other.
 
+#### Unchanged values, buttons and dimmers
+The adapter writes the values of every packet, also unchanged ones: the timestamp `ts` of a state is when the value was last received, `lc` when it last changed. In scripts, `change: 'any'` reacts to every packet, `change: 'ne'` only to changes. For buttons and dimmers (`button`, `dimmer`, `dimmerAction`) use `on({ id: 'ble.0.aa:bb:cc:11:22:33.button', change: 'any' }, ...)`, as the same button can be pressed twice in a row.
+
+Devices send each packet several times. The copies are recognized by the counter of the packet (BTHome packet ID, MiBeacon frame counter) and its content, and are not written again. Packets without a counter are written at most once per second while their content is the same. For a BTHome button without a packet ID and encryption, the same press counts as a new one after a pause of 2 seconds.
+
 #### Encrypted BTHome devices
 To read encrypted BTHome v2 advertisements, select the plugin **BTHome** and enter the bindkey in the settings of the device (gear icon in the tab **Devices**). The bindkey has 32 hexadecimal digits and can also be entered in the UUID notation used by BTHome tools. The bindkey is stored encrypted in the device object. Bindkeys entered in the settings of earlier versions are moved to the devices.
 
@@ -213,14 +218,15 @@ This adapter would not have been possible without the great work of @AlCalzone (
 
 ## Changelog
 
-### **WORK IN PROGRESS**
-- (copilot) Adapter requires node.js >= 22.22.2 now
 <!--
 	Placeholder for next release:
 	### __WORK IN PROGRESS__
 -->
 ### __WORK IN PROGRESS__
 - (SimonFischer04) Added the plugin `skyrc`: read, start and stop the charging slots of a SkyRC MC3000 through ble-gateway (#423)
+- (SimonFischer04) BTHome: `dimmer` contains the direction as text and not an object
+- (SimonFischer04) The values of every packet are written, also unchanged ones: `ts` is when a value was last received, `lc` when it changed. So every press of a button is recognized, scripts need `change: 'any'` for it. Scripts with `change: 'any'` run more often, and history adapters without "log changes only" record more
+- (SimonFischer04) BTHome and Xiaomi: copies of a packet and older packets that arrive late are ignored
 - (SimonFischer04) Deprecated: advertisements that apps and other adapters deliver directly to this adapter (`gateway:advertisements`). They belong into ble-gateway (0.5.0 or newer); the log names the senders
 - (SimonFischer04) The clock of thermometers with pvvx firmware can be set automatically once a day, switched on per device. This clock and the one of the LYWSD02 are also set when daylight saving time begins or ends
 - (SimonFischer04) The clock of the LYWSD02 can be set automatically once a day, switched on per device
@@ -238,6 +244,7 @@ This adapter would not have been possible without the great work of @AlCalzone (
 - (SimonFischer04) Added the plugin `comet-blue`: read and set the temperatures of Comet Blue thermostats through ble-gateway (#21)
 - (SimonFischer04) `mopeka`: tilt of the sensor (`accelerationX`, `accelerationY`) (#890)
 - (SimonFischer04) `switchbot` controls the SwitchBot Bot through ble-gateway (`switchBot`: press, on, off, stop) (#366)
+- (copilot) Adapter requires node.js >= 22.22.2 now
 
 ### 1.3.0 (2026-12-18)
 - (SimonFischer04) Plugins can offer commands that control devices through ble-gateway; `magicswitchbot` switches the MagicSwitchBot (`runMagicSwitchBotAction`: on, off, push) (#533)

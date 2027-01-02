@@ -3,9 +3,9 @@ import { Global as _ } from '../lib/global';
 import type {} from '../lib/adapter-config';
 import plugin from './bthome';
 
-function contextOf(hex: string): any {
+function contextOf(hex: string, address = 'a4:c1:38:12:34:56'): any {
     return plugin.createContext({
-        address: 'a4:c1:38:12:34:56',
+        address,
         advertisement: { serviceData: [{ uuid: 'fcd2', data: Buffer.from(hex, 'hex') }] },
     } as any);
 }
@@ -55,6 +55,51 @@ describe('bthome plugin => ', () => {
         expect(native('ATC_123456')).to.deep.equal({ sensor: 'pvvx' });
         expect(native('Kitchen')).to.be.undefined;
         expect(native()).to.be.undefined;
+    });
+
+    it('skips the copies of a packet, also later, but not the next press', () => {
+        const address = 'a4:c1:38:00:00:11';
+        const { now } = Date;
+        try {
+            // packet ID 7 and 8, the same press
+            expect(plugin.getValues(contextOf('4000073a01', address))).to.deep.equal({ button: 'press' });
+            expect(contextOf('4000073a01', address)).to.be.undefined;
+            Date.now = () => now() + 5000;
+            expect(contextOf('4000073a01', address)).to.be.undefined;
+            expect(plugin.getValues(contextOf('4000083a01', address))).to.deep.equal({ button: 'press' });
+            // a late copy of the first one
+            expect(contextOf('4000073a01', address)).to.be.undefined;
+        } finally {
+            Date.now = now;
+        }
+    });
+
+    it('recognizes the next press without a packet ID after a pause', () => {
+        const address = 'a4:c1:38:00:00:12';
+        const { now } = Date;
+        const at = (ms: number): any => {
+            Date.now = () => ms;
+            return contextOf('403a01', address);
+        };
+        try {
+            expect(at(0)).to.exist;
+            expect(at(1500)).to.be.undefined;
+            expect(at(3000)).to.be.undefined;
+            expect(at(5000)).to.exist;
+        } finally {
+            Date.now = now;
+        }
+    });
+
+    it('accepts unchanged measurements without a packet ID', () => {
+        expect(contextOf('4002ca09')).to.exist;
+        expect(contextOf('4002ca09')).to.exist;
+    });
+
+    it('reports the text and the steps of a dimmer', () => {
+        // no event of the first button, press of the second one, dimmer rotated by 3 steps
+        const values = plugin.getValues(contextOf('4000093a003a013c0103', 'a4:c1:38:00:00:13'));
+        expect(values).to.deep.equal({ button: null, button_2: 'press', dimmer: 'rotate left', dimmer_steps: 3 });
     });
 
     it('names the levels of the light level', () => {
