@@ -16,8 +16,6 @@ interface BTHomeContext {
     /** The device has the pvvx firmware, its clock can be set */
     readonly pvvx?: boolean;
     readonly packetId?: number;
-    /** The packet is known to be a new one, and so are its events */
-    readonly unique?: boolean;
     readonly multilevelSensors: readonly BTHomeMultilevelSensorData[];
     readonly binarySensors: readonly BTHomeBinarySensorData[];
     readonly specialSensors: readonly SpecialSensors[];
@@ -27,6 +25,10 @@ interface BTHomeContext {
 /** The counter of the last authenticated packet of each key, older or repeated packets are ignored */
 const lastCounters = new Map<string, number>();
 const packetIds = new PacketCounters();
+/** Without a packet ID and encryption, the same event after this pause is a new one */
+const EVENT_PAUSE_MS = 2000;
+/** The last packet with an event of each device without a counter */
+const lastEvents = new Map<string, { content: string; at: number }>();
 /** The table of the settings, a change forgets the counters */
 let loadedTable: string | undefined;
 
@@ -57,6 +59,20 @@ function findDevice(address: string | undefined): BTHomeDevice | undefined {
     }
     const mac = address.replace(/[:-]/g, '').toLowerCase();
     return { id: `${mac} ${key}`, mac: Buffer.from(mac, 'hex'), key: Buffer.from(key, 'hex') };
+}
+
+/**
+ * Whether the packet of a device without a counter repeats the event of the last one
+ *
+ * @param address the Bluetooth address of the device
+ * @param content the content of the packet
+ */
+function isRepeatedEvent(address: string, content: string): boolean {
+    const now = Date.now();
+    const last = lastEvents.get(address);
+    // Counted from the last copy, as a device sends them for some time
+    lastEvents.set(address, { content, at: now });
+    return last?.content === content && now - last.at < EVENT_PAUSE_MS;
 }
 
 function parseAdvertisement(data: Buffer, device?: BTHomeDevice): BTHomeAdvertisement | undefined {
@@ -123,21 +139,21 @@ const plugin: Plugin<BTHomeContext> = {
             }
             lastCounters.set(device.id, advertisement.encryptionCounter);
         }
-        const { packetId } = advertisement;
-        const packet = packetId === undefined ? undefined : packetIds.check(peripheral.address, packetId);
-        if (packet === 'ignore') {
-            return;
+        const { packetId, multilevelSensors, binarySensors, specialSensors, events } = advertisement;
+        const values = { multilevelSensors, binarySensors, specialSensors, events };
+        // The decrypted values: the same packet can be encrypted again
+        const content = JSON.stringify(values);
+        if (packetId !== undefined) {
+            if (packetIds.isOldOrRepeated(peripheral.address, packetId, content)) {
+                return;
+            }
+        } else if (advertisement.encryptionCounter === undefined && events.some(({ event }) => event)) {
+            if (isRepeatedEvent(peripheral.address, content)) {
+                return;
+            }
         }
 
-        return {
-            ...firmware,
-            packetId,
-            unique: packet ? packet === 'new' : advertisement.encryptionCounter !== undefined,
-            multilevelSensors: advertisement.multilevelSensors,
-            binarySensors: advertisement.binarySensors,
-            specialSensors: advertisement.specialSensors,
-            events: advertisement.events,
-        };
+        return { ...firmware, packetId, ...values };
     },
 
     defineObjects: context => {
@@ -350,20 +366,6 @@ const plugin: Plugin<BTHomeContext> = {
             }
         }
 
-        return ret;
-    },
-
-    getEvents: context => {
-        const ret: string[] = [];
-        const counts = { button: 0, dimmer: 0 };
-        for (const { type, event } of context?.unique ? context.events : []) {
-            const count = ++counts[type];
-            // Devices with several buttons send "no event" for the others
-            if (event) {
-                const id = type + (count > 1 ? `_${count}` : '');
-                ret.push(id, ...(type === 'dimmer' ? [`${id}_steps`] : []));
-            }
-        }
         return ret;
     },
 };

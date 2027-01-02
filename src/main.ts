@@ -13,6 +13,7 @@ import { FLOWER_POWER_VALUES, readFlowerPower } from './plugins/lib/flower_power
 import { syncLywsd02Clock } from './plugins/lib/lywsd02_clock';
 import { syncPvvxClock } from './plugins/lib/pvvx_clock';
 import { getBindkey, remainingTable, setDeviceBindkey } from './plugins/lib/bindkeys';
+import { RepeatedPackets } from './lib/repeated-packets';
 import { RssiExpiry } from './lib/rssi-expiry';
 import {
     GATEWAY_ADVERTISEMENTS,
@@ -120,6 +121,7 @@ let gatewayClient: BleGatewayClient | undefined;
 let nearby: Map<string, NearbyDevice> | undefined;
 /** The gateways of other adapters and apps that deliver advertisements via sendTo */
 const pushedGateways = new PushedGateways();
+const repeatedPackets = new RepeatedPackets();
 /** The gateways for which the log says that this way is deprecated */
 const warnedGateways = new Set<string>();
 
@@ -1423,6 +1425,11 @@ async function onDiscover(
         await adapter.setStateAsync(`${deviceId}.rssi`, peripheral.rssi, true);
     }
 
+    // The same packet again, from the device or from another receiver
+    if (!options.force && repeatedPackets.isRepeated(peripheral)) {
+        return;
+    }
+
     // Now update device-specific objects and states
     const context = plugin.createContext(peripheral);
     const objects = plugin.defineObjects(context);
@@ -1445,22 +1452,16 @@ async function onDiscover(
     // Now fill the states with values
     if (values != null) {
         _.adapter.log.debug(`${deviceId} > got values: ${JSON.stringify(values)}`);
-        const events = plugin.getEvents?.(context) ?? [];
         // eslint-disable-next-line prefer-const
         for (let [stateId, value] of Object.entries(values)) {
-            const isEvent = events.includes(stateId);
             // Fix special chars
             stateId = stateId.replace(/[()]+/g, '').replace(' ', '_');
             // set the value if there's an object for the state
             const iobStateId = `${adapter.namespace}.${deviceId}.${stateId}`;
             if ((await _.objectCache.getObject(iobStateId)) != null) {
                 _.adapter.log.debug(`setting state ${iobStateId}`);
-                if (isEvent) {
-                    // The same button can be pressed twice in a row
-                    await adapter.setStateAsync(iobStateId, value ?? null, true);
-                } else {
-                    await adapter.setStateChangedAsync(iobStateId, value ?? null, true);
-                }
+                // Unchanged values too: ts is when the value was received, lc when it changed
+                await adapter.setStateAsync(iobStateId, value ?? null, true);
             } else {
                 _.adapter.log.warn(`skipping state ${iobStateId} because the object does not exist`);
             }

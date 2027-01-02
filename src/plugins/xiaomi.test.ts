@@ -122,37 +122,6 @@ describe('xiaomi plugin => ', () => {
             expect(event('11', 'a4:c1:38:00:00:09')).to.exist;
         });
 
-        it('names no events when a dimmer keeps sending its last frame', () => {
-            const eventsOf = (...counters: string[]): string[] =>
-                xiaomiPlugin.getEvents!(
-                    xiaomiPlugin.createContext({
-                        address: 'a4:c1:38:00:00:10',
-                        advertisement: {
-                            serviceData: counters.map(counter => ({
-                                uuid: 'fe95',
-                                data: Buffer.from(`7020b603${counter}10000038c1a409011003000100`, 'hex'),
-                            })),
-                        },
-                    } as any),
-                );
-            const { now } = Date;
-            try {
-                expect(eventsOf('10')).to.deep.equal(['dimmerAction']);
-                Date.now = () => now() + 5000;
-                expect(eventsOf('10')).to.deep.equal([]);
-                Date.now = () => now() + 10000;
-                // the last frame together with a new one
-                expect(eventsOf('10', '11')).to.deep.equal(['dimmerAction']);
-            } finally {
-                Date.now = now;
-            }
-        });
-
-        it('names the actions of a dimmer as events, but not its battery', () => {
-            const event = { dimmerAction: 'rotate left', dimmerSteps: 2, battery: 90 };
-            expect(xiaomiPlugin.getEvents!({ event })).to.deep.equal(['dimmerAction', 'dimmerSteps']);
-        });
-
         it('no: no service data', () => {
             const peripheral = {
                 advertisement: {},

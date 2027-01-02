@@ -57,45 +57,49 @@ describe('bthome plugin => ', () => {
         expect(native()).to.be.undefined;
     });
 
-    it('skips the copies of a packet and reports every new press', () => {
-        // packet ID 7 and 8, the same press
-        const first = contextOf('4000073a01');
-        expect(plugin.getValues(first)).to.deep.equal({ button: 'press' });
-        expect(plugin.getEvents!(first)).to.deep.equal(['button']);
-        expect(contextOf('4000073a01')).to.be.undefined;
-        expect(plugin.getEvents!(contextOf('4000083a01'))).to.deep.equal(['button']);
-        // a late copy of the first one
-        expect(contextOf('4000073a01')).to.be.undefined;
-    });
-
-    it('names no events when a device keeps sending its last packet', () => {
+    it('skips the copies of a packet, also later, but not the next press', () => {
         const address = 'a4:c1:38:00:00:11';
         const { now } = Date;
         try {
-            expect(plugin.getEvents!(contextOf('4000143a01', address))).to.deep.equal(['button']);
+            // packet ID 7 and 8, the same press
+            expect(plugin.getValues(contextOf('4000073a01', address))).to.deep.equal({ button: 'press' });
+            expect(contextOf('4000073a01', address)).to.be.undefined;
             Date.now = () => now() + 5000;
-            // The values are still updated
-            const repeated = contextOf('4000143a01', address);
-            expect(plugin.getValues(repeated)).to.deep.equal({ button: 'press' });
-            expect(plugin.getEvents!(repeated)).to.deep.equal([]);
-            expect(plugin.getEvents!(contextOf('4000153a01', address))).to.deep.equal(['button']);
+            expect(contextOf('4000073a01', address)).to.be.undefined;
+            expect(plugin.getValues(contextOf('4000083a01', address))).to.deep.equal({ button: 'press' });
+            // a late copy of the first one
+            expect(contextOf('4000073a01', address)).to.be.undefined;
         } finally {
             Date.now = now;
         }
     });
 
-    it('names only the buttons and dimmers with an event', () => {
-        // no event of the first button, press of the second one, dimmer rotated by 3 steps, temperature
-        const context = contextOf('40000902ca093a003a013c0103');
-        const events = plugin.getEvents!(context);
-        expect(events).to.deep.equal(['button_2', 'dimmer', 'dimmer_steps']);
-        const values = plugin.getValues(context)!;
-        expect(events.map(id => values[id])).to.deep.equal(['press', 'rotate left', 3]);
+    it('recognizes the next press without a packet ID after a pause', () => {
+        const address = 'a4:c1:38:00:00:12';
+        const { now } = Date;
+        const at = (ms: number): any => {
+            Date.now = () => ms;
+            return contextOf('403a01', address);
+        };
+        try {
+            expect(at(0)).to.exist;
+            expect(at(1500)).to.be.undefined;
+            expect(at(3000)).to.be.undefined;
+            expect(at(5000)).to.exist;
+        } finally {
+            Date.now = now;
+        }
     });
 
-    it('names no events without a packet ID, as copies are not recognized then', () => {
-        expect(plugin.getEvents!(contextOf('403a01'))).to.deep.equal([]);
-        expect(contextOf('403a01')).to.exist;
+    it('accepts unchanged measurements without a packet ID', () => {
+        expect(contextOf('4002ca09')).to.exist;
+        expect(contextOf('4002ca09')).to.exist;
+    });
+
+    it('reports the text and the steps of a dimmer', () => {
+        // no event of the first button, press of the second one, dimmer rotated by 3 steps
+        const values = plugin.getValues(contextOf('4000093a003a013c0103', 'a4:c1:38:00:00:13'));
+        expect(values).to.deep.equal({ button: null, button_2: 'press', dimmer: 'rotate left', dimmer_steps: 3 });
     });
 
     it('names the levels of the light level', () => {
