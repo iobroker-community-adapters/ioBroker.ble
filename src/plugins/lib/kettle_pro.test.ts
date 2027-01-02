@@ -6,15 +6,16 @@ import { parseToken, readKettlePro } from './kettle_pro';
 const ADDRESS = 'aa:bb:cc:11:22:33';
 const TOKEN = '00112233445566778899aabbccddeeff';
 const RANDOM = Buffer.alloc(16, 0x42);
-const timing = { answerTimeoutMs: 50, statusTimeoutMs: 50, writeGapMs: 0 };
+const timing = { loginStateTimeoutMs: 5, answerTimeoutMs: 50, statusTimeoutMs: 50, writeGapMs: 0 };
 
 /**
  * A kettle that answers the login
  *
  * @param options how the kettle behaves
  * @param options.silent whether it never answers
+ * @param options.loggedIn whether it reports that it is logged in already
  */
-function fakeKettle(options: { silent?: boolean } = {}): {
+function fakeKettle(options: { silent?: boolean; loggedIn?: boolean } = {}): {
     context: PluginCommandContext;
     writes: string[];
     state: { open: boolean; loggedIn: boolean };
@@ -71,6 +72,10 @@ function fakeKettle(options: { silent?: boolean } = {}): {
             writes.push(`${service}/${characteristic}`);
             expect(withoutResponse).to.be.true;
             expect(data.length).to.be.at.most(20);
+            if (options.loggedIn && data.toString('hex') === '24000000') {
+                notify('0010', 'e2000000');
+                notify('aa02', '0300000003400100000001');
+            }
             if (!options.silent && characteristic === '0019') {
                 onData(data);
             }
@@ -105,6 +110,15 @@ describe('Xiaomi Kettle Pro => ', () => {
         expect(kettle.state.open).to.be.false;
     });
 
+    it('skips the login when the kettle is logged in already', async () => {
+        const kettle = fakeKettle({ loggedIn: true });
+        expect(await readKettlePro(kettle.context, ADDRESS, parseToken(TOKEN), timing)).to.deep.equal({
+            temperature: 64,
+            status: 'keeping_warm',
+        });
+        expect(kettle.writes).to.deep.equal(['fe95/0010', 'fe95/0010']);
+    });
+
     it('does not prove a wrong token to the kettle', async () => {
         const kettle = fakeKettle();
         const token = parseToken('ff'.repeat(16));
@@ -121,7 +135,9 @@ describe('Xiaomi Kettle Pro => ', () => {
     });
 
     it('checks the token', () => {
-        expect(() => parseToken('1234')).to.throw(/32 hexadecimal/);
-        expect(() => parseToken(undefined)).to.throw(/32 hexadecimal/);
+        expect(parseToken(TOKEN.slice(0, 24))).to.have.length(12);
+        for (const token of ['1234', TOKEN.slice(0, 28), undefined]) {
+            expect(() => parseToken(token)).to.throw(/24 or 32 hexadecimal/);
+        }
     });
 });

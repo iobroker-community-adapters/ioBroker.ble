@@ -14,9 +14,12 @@ const KETTLE_STATUS = 'aa02';
 
 const READY = '00000101';
 const RECEIVED = '00000100';
+const ALREADY_LOGGED_IN = Buffer.from('e2000000', 'hex');
 const STATUSES = ['idle', 'heating', 'heating', 'keeping_warm', 'cooling'];
 
 export interface KettleProTiming {
+    /** How long to wait whether the kettle reports that it is logged in already */
+    loginStateTimeoutMs: number;
     /** How long the kettle may take for each step of the login */
     answerTimeoutMs: number;
     /** How long to wait for the status after the login */
@@ -25,7 +28,12 @@ export interface KettleProTiming {
     writeGapMs: number;
 }
 
-const TIMING: KettleProTiming = { answerTimeoutMs: 3000, statusTimeoutMs: 8000, writeGapMs: 50 };
+const TIMING: KettleProTiming = {
+    loginStateTimeoutMs: 1500,
+    answerTimeoutMs: 3000,
+    statusTimeoutMs: 8000,
+    writeGapMs: 50,
+};
 
 export interface KettleProStatus {
     /** Water temperature in °C */
@@ -54,7 +62,7 @@ class Notifications {
         this.queued.length = 0;
     }
 
-    public take(matches: (data: Buffer) => boolean): Promise<Buffer> {
+    public take(matches: (data: Buffer) => boolean, timeoutMs = this.timeoutMs): Promise<Buffer> {
         const index = this.queued.findIndex(matches);
         if (index >= 0) {
             return Promise.resolve(this.queued.splice(index, 1)[0]);
@@ -63,7 +71,7 @@ class Notifications {
             const timer = setTimeout(() => {
                 this.receive = undefined;
                 reject(new Error('the kettle did not answer'));
-            }, this.timeoutMs);
+            }, timeoutMs);
             this.receive = data => {
                 if (!matches(data)) {
                     return false;
@@ -92,13 +100,13 @@ class Notifications {
 }
 
 /**
- * The token of a command
+ * The token of a command. Xiaomi uses tokens of 12 and of 16 bytes, the login works with both
  *
  * @param token the token of the message
  */
 export function parseToken(token: unknown): Buffer {
-    if (typeof token !== 'string' || !/^[0-9a-f]{32}$/i.test(token.trim())) {
-        throw new Error('token must have 32 hexadecimal characters');
+    if (typeof token !== 'string' || !/^([0-9a-f]{24}|[0-9a-f]{32})$/i.test(token.trim())) {
+        throw new Error('token must have 24 or 32 hexadecimal characters');
     }
     return Buffer.from(token.trim(), 'hex');
 }
@@ -108,7 +116,7 @@ export function parseToken(token: unknown): Buffer {
  *
  * @param context connects to the kettle
  * @param address the Bluetooth address of the kettle
- * @param token the token of the kettle, 16 bytes
+ * @param token the token of the kettle
  * @param timing how long to wait, only changed by tests
  */
 export function readKettlePro(
@@ -158,6 +166,16 @@ async function login(
 
     await write(AUTH_CONTROL, 'a4');
     await write(AUTH_CONTROL, '24000000');
+    // Nothing comes if the login is still needed
+    const loggedIn = await control
+        .take(data => data.equals(ALREADY_LOGGED_IN), timing.loginStateTimeoutMs)
+        .then(
+            () => true,
+            () => false,
+        );
+    if (loggedIn) {
+        return;
+    }
 
     // Announce the random value of this side (0x0b, one part) and send it
     await write(AUTH_DATA, '0000000b0100');

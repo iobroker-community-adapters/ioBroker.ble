@@ -169,7 +169,7 @@ sendTo('ble.0', 'readXiaomiKettlePro', { address: 'AA:BB:CC:11:22:33', token: '0
 });
 ```
 
-Reads the water temperature in °C and the status: `idle`, `heating`, `keeping_warm`, `cooling` or `unknown`. The kettle must be paired with your Xiaomi account; `token` is its Bluetooth token from there, 32 hexadecimal characters. The kettle cannot be switched on or off. The values are read on demand and not stored in states.
+Reads the water temperature in °C and the status: `idle`, `heating`, `keeping_warm`, `cooling` or `unknown`. The kettle must be paired with your Xiaomi account; `token` is its token from there (24 or 32 hexadecimal characters), which the [Xiaomi-cloud-tokens-extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor) shows as `TOKEN`. The protocol is known from `yunmi.kettle.v9`, so this model may work too; for `yunmi.kettle.v14` it is reported not to work. The kettle cannot be switched on or off. The values are read on demand and not stored in states.
 
 **Comet Blue thermostats** (plugin `comet-blue`):
 
