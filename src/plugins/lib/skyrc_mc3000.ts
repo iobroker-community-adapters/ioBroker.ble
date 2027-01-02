@@ -118,7 +118,7 @@ export function controlMc3000Slot(
         await exchange(START, 1 << (slot - 1));
         // The charger may confirm a start that it does not carry out
         for (let i = 0; i < START_CHECKS; i++) {
-            await new Promise(resolve => setTimeout(resolve, startCheckMs));
+            await context.timers.delay(startCheckMs);
             status = (await exchange(QUERY, slot - 1))[6];
             if (status >= STATUS_ERROR) {
                 throw new Error(`slot ${slot} shows the error ${status} after the start`);
